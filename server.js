@@ -54,9 +54,12 @@ ws.on('connection',(s,req)=>{
         s.name=String(m.name).slice(0,24)
         const used=new Set(Array.from(guests.values(),p=>p.color))
         s.color=[0,1,2,3,4,5].find(i=>!used.has(i))
-        send(s,{title,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color}))})
+        send(s,{title,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color,muted:!!p.muted}))})
         for(const p of guests.values()) send(p,{add:id,name:s.name,color:s.color})
         guests.set(id,s)
+      }else if(typeof m.muted==='boolean'){
+        s.muted=m.muted
+        for(const p of guests.values())if(p!==s)send(p,{from:id,muted:s.muted})
       }else if(typeof m.chat==='string'){
         const text=m.chat.trim()
         if(!text || text.length>1000)return

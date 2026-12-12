@@ -85,6 +85,8 @@ aside:has(#people:not([hidden])) .identity{display:none}
 
 #people .row b,#messages b,.identity b{color:var(--person,var(--mint))}
 #people .row:before,#avatar{color:var(--person,var(--mint));background:color-mix(in srgb,var(--person,var(--mint)) 17%,#101621)}
+#people .remoteMute{display:inline-flex;color:#ff889a;vertical-align:middle;margin-left:6px}
+.remoteMute svg{width:17px;height:17px;stroke-width:2.2}
 </style>
 <header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA</header>
 <main><aside>
@@ -241,7 +243,10 @@ function micButton(el,name,change){
   button.onclick=()=>{
     const muted=button.getAttribute('aria-pressed')!=='true'
     if(change)change(muted)
-    else stream.getAudioTracks()[0].enabled=!muted
+    else {
+      stream.getAudioTracks()[0].enabled=!muted
+      if(socket.readyState===1)send({muted})
+    }
     render(muted)
   }
   render(false)
@@ -256,9 +261,17 @@ function row(name,color){
   $('people').append(el)
   return el
 }
-function add(id,name,color){
+function add(id,name,color,muted=false){
   const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
   const el=row(name,color), audio=new Audio(), volume=document.createElement('input')
+  const badge=document.createElement('span')
+  badge.className='remoteMute'
+  badge.hidden=!muted
+  badge.title='Micrófono silenciado'
+  badge.setAttribute('role','img')
+  badge.setAttribute('aria-label',badge.title)
+  badge.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0v5M9 9v3a3 3 0 0 0 5 2M5 11a7 7 0 0 0 12 5M19 11v1M12 18v4M9 22h6M3 3l18 18"/></svg>'
+  el.firstChild.append(badge)
   volume.type='range';volume.value=100;volume.ariaLabel='Volumen de '+name
   volume.oninput=()=>audio.volume=volume.value/100
   micButton(el,name,muted=>{
@@ -337,13 +350,17 @@ async function receive(m){
     const self=row($('nick').value,m.color)
     self.lastChild.textContent='Tú'
     micButton(self)
-    for(const p of m.peers) await describe(add(p.id,p.name,p.color),p.id)
+    for(const p of m.peers) await describe(add(p.id,p.name,p.color,p.muted),p.id)
   }
   if(m.add)add(m.add,m.name,m.color)
   if(m.remove)remove(m.remove)
   $('count').textContent=(peers.size+1)+' / 6 EN SALA'
   if(m.from && peers.has(m.from)){
     const p=peers.get(m.from)
+    if(typeof m.muted==='boolean'){
+      p.el.querySelector('.remoteMute').hidden=!m.muted
+      return
+    }
     if(m.relay)return relay(m.from,false)
     if(m.pcm)return playFrame(p,m.pcm)
     if(p.gain)return
