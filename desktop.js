@@ -1,9 +1,10 @@
 const {app,BrowserWindow,session}=require('electron')
 const path=require('node:path')
 const smoke=process.argv.includes('--smoke-test')
+if(smoke)app.setPath('userData',path.join(app.getPath('temp'),'OndaSmoke'))
 if(smoke)app.commandLine.appendSwitch('use-fake-device-for-media-stream')
 let win
-if(!app.requestSingleInstanceLock())app.quit()
+if(!smoke && !app.requestSingleInstanceLock())app.quit()
 else {
   app.on('second-instance',()=>{win?.restore();win?.focus()})
   app.on('window-all-closed',()=>app.quit())
@@ -16,7 +17,8 @@ else {
     session.defaultSession.setPermissionRequestHandler((wc,type,cb,d)=>{
       cb(allowed(wc.getURL()) && type==='media' && d.mediaTypes?.every(t=>t==='audio'))
     })
-    win=new BrowserWindow({width:610,height:860,minWidth:410,minHeight:570,
+    win=new BrowserWindow({width:960,height:668,minWidth:760,minHeight:558,
+      titleBarStyle:'hidden',titleBarOverlay:{color:'#0c111a',symbolColor:'#d2deea',height:41},
       icon:path.join(__dirname,'onda.ico'),backgroundColor:'#090f16',show:false,
       webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
     win.removeMenu()

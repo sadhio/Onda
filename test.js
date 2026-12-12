@@ -20,6 +20,13 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
         await p.click('#joinMode')
         await p.fill('#inviteInput',url)
       }
+      if(name==='Ana'){
+        for(const [width,height] of [[960,668],[760,558]]){
+          await p.setViewportSize({width,height})
+          if(process.env.PREVIEW)await p.screenshot({path:process.env.TEMP+'/onda'+width+'.png'})
+          if(await p.locator('article').evaluate(el=>el.scrollHeight>el.clientHeight))throw Error('Desborde '+width)
+        }
+      }
       await p.fill('#nick',name)
       if(name==='Ana')await p.uncheck('#online')
       await p.click('#start')
