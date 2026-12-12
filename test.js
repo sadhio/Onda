@@ -34,17 +34,30 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       return p
     }
     const a=await join(String(data).trim(),'Ana')
+    await a.setViewportSize({width:960,height:668})
+    if(process.env.PREVIEW)await a.screenshot({path:process.env.TEMP+'/onda-empty.png'})
+    await a.click('#suggestions button:first-child')
+    if(!await a.inputValue('#message') || await a.isVisible('#messages p'))throw Error('Borrador')
     await a.fill('#message','Hola <b>amigos</b>')
     await a.press('#message','Enter')
     await a.waitForSelector('#messages p')
     if(await a.isVisible('#link') || !await a.isVisible('#copy'))throw Error('Invitación compacta')
+    await a.click('#mute')
     const b=await join(await a.inputValue('#link'),'Luis')
+    await b.waitForSelector('.remoteMute')
+    await a.click('#mute')
+    await b.waitForSelector('.remoteMute',{state:'hidden'})
     await b.waitForSelector('#messages p')
     if(await b.textContent('#messages p')!=='Hola <b>amigos</b>')throw Error('Historial')
     await b.fill('#message','Hola Ana')
     await b.click('#compose button')
     await a.waitForSelector('#messages p:text("Hola Ana")')
-    await a.setViewportSize({width:960,height:668})
+    for(const [width,height] of [[390,740],[760,558],[960,668]]){
+      await a.setViewportSize({width,height})
+      const list=await a.locator('aside #people').boundingBox()
+      const chat=await a.locator('#chatPanel').boundingBox()
+      if(!list || !chat || chat.height<180 || (width>710 && list.x+list.width>chat.x))throw Error('Distribución '+width)
+    }
     if(process.env.PREVIEW)await a.screenshot({path:process.env.TEMP+'/onda-chat.png'})
     for(const page of [a,b]){
       const matches=await page.evaluate(()=>{
@@ -87,6 +100,11 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await a.click('#mute')
     console.log('OK iconos de silencio local y remoto')
     await a.waitForFunction(()=>!stream.getAudioTracks()[0].enabled)
+    await b.waitForSelector('.remoteMute')
+    if(await b.getAttribute(remote,'aria-pressed')!=='false')throw Error('Parlante modificado')
+    await a.click('#mute')
+    await b.waitForSelector('.remoteMute',{state:'hidden'})
+    console.log('OK silencio compartido al entrar y durante la llamada')
     await a.click('#leave')
     await b.waitForFunction(()=>stream.getTracks()[0].readyState==='ended')
     await b.waitForFunction(()=>!$('messages').childElementCount)
