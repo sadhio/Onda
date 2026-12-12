@@ -9,3 +9,4 @@ El servidor Node escucha en 127.0.0.1:38471 o en otro puerto libre si ya está o
 Para reinstalar en Windows x64 usa Node 22 o superior, npm ci y coloca el binario oficial cloudflared-windows-amd64.exe de Cloudflare en esta carpeta como cloudflared.exe. npm test requiere Chrome y usa micrófonos simulados.
 
 Para desarrollar usa npm start. Con la app cerrada ejecuta npm run build para generar dist/Onda en Windows x64. Mantén juntos todos los archivos de esa carpeta. El ejecutable es portable y no está firmado.
+El chat de sala admite 1000 caracteres por mensaje. Los últimos 100 mensajes se mantienen en memoria y se muestran a nuevos participantes hasta cerrar la sala. No hay cifrado de extremo a extremo en el chat.

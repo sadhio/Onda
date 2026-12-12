@@ -5,6 +5,7 @@ const {WebSocketServer} = require('ws')
 const page = require('node:fs').readFileSync(__dirname+'/index.html')
 const admin = randomUUID()
 const guests = new Map()
+const history=[]
 let host, key, tunnel, title, url
 const server = http.createServer((req,res)=>{
   res.writeHead(req.url==='/'?200:404,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
@@ -51,9 +52,21 @@ ws.on('connection',(s,req)=>{
           else send(s,{invite:base+'/#'+key})
         }
         s.name=String(m.name).slice(0,24)
-        send(s,{title,peers:Array.from(guests,([id,p])=>({id,name:p.name}))})
-        for(const p of guests.values()) send(p,{add:id,name:s.name})
+        const used=new Set(Array.from(guests.values(),p=>p.color))
+        s.color=[0,1,2,3,4,5].find(i=>!used.has(i))
+        send(s,{title,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color}))})
+        for(const p of guests.values()) send(p,{add:id,name:s.name,color:s.color})
         guests.set(id,s)
+      }else if(typeof m.chat==='string'){
+        const text=m.chat.trim()
+        if(!text || text.length>1000)return
+        const time=Date.now()
+        if(time-(s.lastChat||0)<250)return send(s,{error:'Espera un instante antes de enviar otro mensaje.'})
+        s.lastChat=time
+        const chat={name:s.name,color:s.color,text,time}
+        history.push(chat)
+        if(history.length>100)history.shift()
+        for(const p of guests.values())send(p,{chat})
       }else if(guests.has(m.to)){
         const target=guests.get(m.to)
         if(m.pcm){
@@ -71,6 +84,7 @@ ws.on('connection',(s,req)=>{
       stop()
       for(const p of guests.values()) p.close()
       guests.clear()
+      history.length=0
     }else for(const p of guests.values()) send(p,{remove:id})
   })
 })

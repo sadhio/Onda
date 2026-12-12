@@ -34,13 +34,39 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       return p
     }
     const a=await join(String(data).trim(),'Ana')
+    await a.fill('#message','Hola <b>amigos</b>')
+    await a.press('#message','Enter')
+    await a.waitForSelector('#messages p')
+    if(await a.isVisible('#link') || !await a.isVisible('#copy'))throw Error('Invitación compacta')
     const b=await join(await a.inputValue('#link'),'Luis')
+    await b.waitForSelector('#messages p')
+    if(await b.textContent('#messages p')!=='Hola <b>amigos</b>')throw Error('Historial')
+    await b.fill('#message','Hola Ana')
+    await b.click('#compose button')
+    await a.waitForSelector('#messages p:text("Hola Ana")')
+    await a.setViewportSize({width:960,height:668})
+    if(process.env.PREVIEW)await a.screenshot({path:process.env.TEMP+'/onda-chat.png'})
+    for(const page of [a,b]){
+      const matches=await page.evaluate(()=>{
+        const colors=new Map([...document.querySelectorAll('#people b')].map(el=>[el.textContent,getComputedStyle(el).color]))
+        return new Set(colors.values()).size===2 && [...document.querySelectorAll('#messages b')].every(el=>colors.get(el.textContent)===getComputedStyle(el).color)
+      })
+      if(!matches)throw Error('Colores inconsistentes')
+    }
+    console.log('OK historial, chat y colores')
     if(!process.env.BLOCK_DIRECT)for(const p of [a,b])await p.waitForFunction(async()=>{
       for(const {pc,audio} of peers.values()){
         const stats=await pc.getStats()
         return !audio.paused && [...stats.values()].some(s=>s.type==='inbound-rtp' && s.totalAudioEnergy>0)
       }
     })
+    const remote='#people .mic:not(#mute)'
+    await a.waitForSelector(remote+' .waves')
+    await a.click(remote)
+    await a.waitForSelector(remote+' .slash')
+    if(await a.isVisible(remote+' .waves'))throw Error('Parlante silenciado')
+    await a.waitForFunction(()=>[...peers.values()][0].audio.muted)
+    await a.click(remote)
     if(!process.env.BLOCK_DIRECT)await a.evaluate(()=>relay(peers.keys().next().value))
     for(const p of [a,b])await p.waitForFunction(()=>{
       const peer=[...peers.values()][0]
@@ -54,10 +80,16 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       return peer.frames>=5 && samples.some(n=>Math.abs(n)>0.001)
     },null,{timeout:15000})
     console.log('OK retransmisión en ambas direcciones')
+    await a.click(remote)
+    await a.waitForFunction(()=>[...peers.values()][0].gain.gain.value===0 && stream.getAudioTracks()[0].enabled)
+    await a.click(remote)
+    await a.waitForFunction(()=>[...peers.values()][0].gain.gain.value===1)
     await a.click('#mute')
+    console.log('OK iconos de silencio local y remoto')
     await a.waitForFunction(()=>!stream.getAudioTracks()[0].enabled)
     await a.click('#leave')
     await b.waitForFunction(()=>stream.getTracks()[0].readyState==='ended')
+    await b.waitForFunction(()=>!$('messages').childElementCount)
     console.log('OK audio bidireccional, silencio y cierre')
   }finally{server.kill();await browser?.close()}
 })
