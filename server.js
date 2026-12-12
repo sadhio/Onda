@@ -1,0 +1,95 @@
+const http = require('node:http')
+const {spawn} = require('node:child_process')
+const {randomUUID} = require('node:crypto')
+const {WebSocketServer} = require('ws')
+const page = require('node:fs').readFileSync('index.html')
+const admin = randomUUID()
+const guests = new Map()
+let host, key, tunnel, title, url
+const server = http.createServer((req,res)=>{
+  res.writeHead(req.url==='/'?200:404,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
+  res.end(req.url==='/'?page:'')
+})
+const ws = new WebSocketServer({server,maxPayload:16384})
+const send=(s,data)=>s.send(JSON.stringify(data))
+function publish(owner){
+  const proc=tunnel=spawn(__dirname+'/cloudflared.exe',['tunnel','--no-autoupdate','--url',base],{windowsHide:true})
+  proc.stderr.on('data',chunk=>{
+    const link=String(chunk).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)
+    if(link && host===owner){
+      url=link[0]
+      send(owner,{invite:url+'/#'+key})
+    }
+  })
+  proc.on('error',()=>{})
+  proc.on('close',()=>{
+    if(host===owner) send(owner,{error:'Túnel cerrado. Vuelve a crear la sala.'})
+  })
+}
+function stop(){tunnel?.kill();tunnel=null}
+process.on('exit',stop)
+process.on('SIGINT',()=>process.exit())
+const port=Number(process.env.ONDA_PORT)||38471
+let base
+ws.on('connection',(s,req)=>{
+  const id=randomUUID()
+  const timer=setTimeout(()=>s.close(),8000)
+  s.on('error',()=>s.terminate())
+  s.on('message',raw=>{
+    try{
+      const m=JSON.parse(raw)
+      if(!guests.has(id)){
+        const owner=m.token===admin && req.headers.origin===base && !host
+        if(!owner && (!host || m.token!==key || guests.size>=6)) return s.close(4001)
+        clearTimeout(timer)
+        if(owner){
+          host=s
+          key=randomUUID()
+          title=String(m.title).slice(0,36)
+          url=base
+          if(m.online) publish(s)
+          else send(s,{invite:base+'/#'+key})
+        }
+        s.name=String(m.name).slice(0,24)
+        send(s,{title,peers:Array.from(guests,([id,p])=>({id,name:p.name}))})
+        for(const p of guests.values()) send(p,{add:id,name:s.name})
+        guests.set(id,s)
+      }else if(guests.has(m.to)){
+        const target=guests.get(m.to)
+        if(m.pcm){
+          if(target.bufferedAmount<32768 && typeof m.pcm==='string' && m.pcm.length===5464)
+            send(target,{from:id,pcm:m.pcm})
+        }else send(target,{from:id,relay:m.relay===true,desc:m.desc,ice:m.ice})
+      }
+    }catch{s.close(4002)}
+  })
+  s.on('close',()=>{
+    clearTimeout(timer)
+    if(!guests.delete(id)) return
+    if(s===host){
+      host=key=null
+      stop()
+      for(const p of guests.values()) p.close()
+      guests.clear()
+    }else for(const p of guests.values()) send(p,{remove:id})
+  })
+})
+
+let retry=true
+ws.on('error',err=>{
+  if(err.code==='EADDRINUSE' && retry){
+    retry=false
+    console.log('Puerto ocupado. Buscando otro disponible.')
+    server.listen(0,'127.0.0.1')
+  }else{
+    console.error('No se pudo iniciar Onda',err.message)
+    process.exitCode=1
+  }
+})
+server.once('listening',()=>{
+  base='http://127.0.0.1:'+server.address().port
+  const local=base+'/#admin-'+admin
+  console.log(local)
+  if(process.argv.includes('--open'))spawn('explorer.exe',[local])
+})
+server.listen(port,'127.0.0.1')

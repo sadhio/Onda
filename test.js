@@ -1,0 +1,52 @@
+const {chromium}=require('playwright-core')
+const server=require('node:child_process').spawn(process.execPath,['server.js'],{env:{...process.env,ONDA_PORT:'38472'}})
+server.stderr.pipe(process.stderr)
+require('node:readline').createInterface({input:server.stdout}).on('line',async data=>{
+  if(!data.startsWith('http://'))return
+  let browser
+  try{
+    browser=await chromium.launch({channel:'chrome',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
+    async function join(url,name){
+      const p=await browser.newPage()
+      p.setDefaultTimeout(7000)
+      p.on('pageerror',console.error)
+      if(process.env.BLOCK_DIRECT)await p.addInitScript(()=>{
+        window.RTCPeerConnection=class extends RTCPeerConnection {
+          constructor(){super({iceTransportPolicy:'relay',iceServers:[]})}
+        }
+      })
+      await p.goto(url)
+      await p.fill('#nick',name)
+      if(name==='Ana')await p.uncheck('#online')
+      await p.click('#start')
+      await p.waitForSelector('#live')
+      return p
+    }
+    const a=await join(String(data).trim(),'Ana')
+    const b=await join(await a.inputValue('#link'),'Luis')
+    if(!process.env.BLOCK_DIRECT)for(const p of [a,b])await p.waitForFunction(async()=>{
+      for(const {pc,audio} of peers.values()){
+        const stats=await pc.getStats()
+        return !audio.paused && [...stats.values()].some(s=>s.type==='inbound-rtp' && s.totalAudioEnergy>0)
+      }
+    })
+    if(!process.env.BLOCK_DIRECT)await a.evaluate(()=>relay(peers.keys().next().value))
+    for(const p of [a,b])await p.waitForFunction(()=>{
+      const peer=[...peers.values()][0]
+      if(!peer?.gain)return false
+      if(!peer.meter){
+        peer.meter=ctx.createAnalyser()
+        peer.gain.connect(peer.meter)
+      }
+      const samples=new Float32Array(2048)
+      peer.meter.getFloatTimeDomainData(samples)
+      return peer.frames>=5 && samples.some(n=>Math.abs(n)>0.001)
+    },null,{timeout:15000})
+    console.log('OK retransmisión en ambas direcciones')
+    await a.click('#mute')
+    await a.waitForFunction(()=>!stream.getAudioTracks()[0].enabled)
+    await a.click('#leave')
+    await b.waitForFunction(()=>stream.getTracks()[0].readyState==='ended')
+    console.log('OK audio bidireccional, silencio y cierre')
+  }finally{server.kill();await browser?.close()}
+})

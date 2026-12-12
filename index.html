@@ -1,0 +1,187 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onda · Voz</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#19343c,transparent 65%),#090f16;color:#edf7fa;font:16px system-ui;min-height:100vh;padding:6vh 16px}
+main{max-width:510px;margin:auto}header,.row{display:flex;align-items:center;gap:12px}header{letter-spacing:4px;font-weight:800;margin-bottom:32px}svg{color:#66efd0}
+article{background:#111c27;border:1px solid #293945;padding:clamp(18px,5vw,34px);border-radius:24px;box-shadow:0 24px 70px #0004}
+h1{margin:6px 0 24px;font-size:32px;overflow-wrap:anywhere}small{color:#70eaca;letter-spacing:2px;font-weight:bold}label,p,.row{color:#adc0cd;font-size:14px;line-height:1.55}label{display:block;margin:16px 0}
+input,button{font:inherit;border-radius:11px;padding:13px;border:1px solid #334453;background:#0b141e;color:white;accent-color:#69e9cd}
+input[type=text],button{width:100%;margin-top:6px}button{cursor:pointer;background:#69e9cd;color:#072724;font-weight:700;border:0}button:hover{filter:brightness(1.1)}button:disabled{opacity:.6}
+.row{padding:16px 0;border-bottom:1px solid #293945;overflow-wrap:anywhere}.row input{width:80px;margin-left:auto}.row b{color:white}#leave{background:#482931;color:#ffaab3}#status{color:#ffcf90}#mute{margin-top:24px}
+</style>
+<main><header><svg width="40" height="40" viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></svg>ONDA</header>
+<article>
+<form id="setup"><small>CHAT DE VOZ</small><h1 id="heading">Crear sala</h1>
+<label>Tu nombre<input type="text" id="nick" required maxlength="24" placeholder="Alias" pattern=".*\S.*"></label>
+<div id="options"><label>Nombre de la sala<input type="text" id="room" maxlength="36" value="Entre amigos" required></label>
+<label><input type="checkbox" id="online" checked> Compartir por internet</label>
+<p id="hint">El enlace temporal usa Cloudflare. Compártelo solo con personas de confianza. Sin esta opción solo podrás probar en este PC.</p></div>
+<label><input type="checkbox" id="filters" checked> Reducir ruido y eco</label>
+<p>Hasta 6 personas · Audio directo por WebRTC. Si falla, la voz pasa por el servidor del anfitrión y, en internet, por Cloudflare sin cifrado de extremo a extremo. Los participantes pueden conocer tu IP.</p>
+<button id="start">Crear sala</button></form>
+<section id="live" hidden><small id="count"></small><h1 id="title"></h1>
+<div id="share"><label>Invitación<input type="text" id="link" readonly placeholder="Generando enlace…"></label><button id="copy" disabled>Copiar enlace</button></div>
+<div id="people"></div><button id="mute">Silenciar micrófono</button><button id="leave">Salir</button></section>
+<p id="status" role="status"></p></article></main>
+<script>
+const $=id=>document.getElementById(id)
+const token=location.hash.slice(1), owner=token.startsWith('admin-')
+const peers=new Map()
+let socket,stream,ctx,capture
+function relay(id,notify=true){
+  const p=peers.get(id)
+  if(!p || p.gain)return
+  clearTimeout(p.timer)
+  p.pc.onconnectionstatechange=null
+  p.pc.close()
+  p.audio.srcObject=null
+  p.gain=ctx.createGain()
+  p.gain.connect(ctx.destination)
+  p.volume.oninput=()=>p.gain.gain.value=p.volume.value/100
+  p.volume.oninput()
+  p.el.children[1].textContent='Vía servidor'
+  if(notify)send({to:id,relay:true})
+  if(capture)return
+  const source=ctx.createMediaStreamSource(stream)
+  capture=ctx.createScriptProcessor(2048,1,1)
+  source.connect(capture)
+  capture.connect(ctx.destination)
+  capture.onaudioprocess=e=>{
+    if(socket.readyState!==1 || socket.bufferedAmount>32768 || !stream.getAudioTracks()[0].enabled)return
+    const samples=e.inputBuffer.getChannelData(0)
+    const pcm=new Int16Array(samples.length)
+    for(let i=0;i<pcm.length;i++)pcm[i]=32767*Math.max(-1,Math.min(1,samples[i]))
+    const data=btoa(String.fromCharCode(...new Uint8Array(pcm.buffer)))
+    for(const [to,peer] of peers)if(peer.gain)send({to,pcm:data})
+  }
+}
+function playFrame(p,data){
+  if(!p.gain || p.next>ctx.currentTime+0.35)return
+  const pcm=new Int16Array(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer)
+  const buffer=ctx.createBuffer(1,pcm.length,48000)
+  const samples=buffer.getChannelData(0)
+  for(let i=0;i<pcm.length;i++)samples[i]=pcm[i]/32768
+  const source=ctx.createBufferSource()
+  source.buffer=buffer
+  source.connect(p.gain)
+  const start=p.next>ctx.currentTime?p.next:ctx.currentTime+0.09
+  source.start(start)
+  p.next=start+buffer.duration
+  p.frames=(p.frames||0)+1
+}
+if(!owner){
+  $('options').hidden=$('share').hidden=true
+  $('heading').textContent=$('start').textContent='Entrar a la sala'
+  if(!token){$('start').disabled=true;$('status').textContent='Abre el enlace completo de invitación.'}
+}else $('leave').textContent='Cerrar sala'
+function row(name){
+  const el=document.createElement('div')
+  el.className='row'
+  el.innerHTML='<b></b><span></span>'
+  el.firstChild.textContent=name
+  $('people').append(el)
+  return el
+}
+function add(id,name){
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
+  const el=row(name), audio=new Audio(), volume=document.createElement('input')
+  volume.type='range';volume.value=100;volume.ariaLabel='Volumen de '+name
+  volume.oninput=()=>audio.volume=volume.value/100
+  el.append(volume)
+  const state=()=>el.children[1].textContent=({connected:'En línea',failed:'Red bloqueada',disconnected:'Sin conexión'})[pc.connectionState]||'Conectando…'
+  pc.onconnectionstatechange=()=>{
+    state()
+    if(pc.connectionState==='failed')relay(id)
+    if(pc.connectionState==='disconnected')setTimeout(()=>{
+      if(pc.connectionState==='disconnected')relay(id)
+    },3000)
+  }
+  state()
+  pc.ontrack=e=>{
+    audio.srcObject=e.streams[0]
+    audio.play().catch(()=>{
+      const play=document.createElement('button')
+      play.textContent='Escuchar'
+      play.onclick=async()=>{await audio.play();play.remove()}
+      el.append(play)
+    })
+  }
+  pc.onicecandidate=e=>{if(e.candidate)send({to:id,ice:e.candidate})}
+  pc.addTrack(stream.getAudioTracks()[0],stream)
+  const timer=setTimeout(()=>{if(pc.connectionState!=='connected')relay(id)},8000)
+  peers.set(id,{pc,el,audio,volume,timer})
+  return pc
+}
+function remove(id){
+  const {pc,el,audio,timer,gain}=peers.get(id)
+  clearTimeout(timer);gain?.disconnect()
+  pc.close();audio.srcObject=null;el.remove();peers.delete(id)
+}
+function send(m){socket.send(JSON.stringify(m))}
+async function describe(pc,id){
+  await pc.setLocalDescription()
+  send({to:id,desc:pc.localDescription})
+}
+async function receive(m){
+  if(m.error)$('status').textContent=m.error
+  if(m.invite){$('link').value=m.invite;$('copy').disabled=false}
+  if(m.peers){
+    $('status').textContent=''
+    $('setup').hidden=true;$('live').hidden=false
+    $('title').textContent=m.title
+    row($('nick').value).lastChild.textContent='Tú'
+    for(const p of m.peers) await describe(add(p.id,p.name),p.id)
+  }
+  if(m.add)add(m.add,m.name)
+  if(m.remove)remove(m.remove)
+  $('count').textContent=(peers.size+1)+' / 6 EN SALA'
+  if(m.from && peers.has(m.from)){
+    const p=peers.get(m.from)
+    if(m.relay)return relay(m.from,false)
+    if(m.pcm)return playFrame(p,m.pcm)
+    if(p.gain)return
+    const {pc}=p
+    if(m.ice)await pc.addIceCandidate(m.ice)
+    if(m.desc){
+      await pc.setRemoteDescription(m.desc)
+      if(m.desc.type==='offer')await describe(pc,m.from)
+    }
+  }
+}
+$('setup').onsubmit=async e=>{
+  e.preventDefault()
+  $('start').disabled=true
+  const filter=$('filters').checked
+  try{
+    ctx=new AudioContext({sampleRate:48000})
+    await ctx.resume()
+    stream=await navigator.mediaDevices.getUserMedia({audio:{sampleRate:48000,echoCancellation:filter,noiseSuppression:filter,autoGainControl:filter}})
+    socket=new WebSocket(location.origin.replace(/^http/,'ws'))
+    socket.onopen=()=>send({token:owner?token.slice(6):token,name:$('nick').value,title:$('room').value,online:$('online').checked})
+    let queue=Promise.resolve()
+    socket.onmessage=e=>queue=queue.then(()=>receive(JSON.parse(e.data))).catch(()=> $('status').textContent='Error de audio. Vuelve a entrar.')
+    socket.onclose=e=>{
+      stream.getTracks().forEach(t=>t.stop())
+      for(const id of peers.keys())remove(id)
+      capture?.disconnect();capture=null;ctx.close()
+      $('live').hidden=true
+      $('status').textContent=e.code===4001?'Invitación inválida o sala llena.':'Sala cerrada o conexión perdida.'
+      $('setup').hidden=false;$('start').disabled=false;$('people').replaceChildren()
+      $('link').value='';$('copy').disabled=true;$('mute').textContent='Silenciar micrófono'
+    }
+  }catch{ctx?.close();stream?.getTracks().forEach(t=>t.stop());$('status').textContent='Revisa el micrófono y los permisos del navegador.';$('start').disabled=false}
+}
+$('mute').onclick=()=>{
+  const track=stream.getAudioTracks()[0]
+  track.enabled=!track.enabled
+  $('mute').textContent=track.enabled?'Silenciar micrófono':'Activar micrófono'
+}
+$('copy').onclick=async()=>{
+  $('link').select()
+  await navigator.clipboard.writeText($('link').value)
+  $('copy').textContent='Copiado'
+  setTimeout(()=>$('copy').textContent='Copiar enlace',1600)
+}
+$('leave').onclick=()=>socket.close()
+window.onpagehide=()=>socket?.close()
+</script></html>
