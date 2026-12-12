@@ -1,4 +1,7 @@
 @echo off
 cd /d "%~dp0"
-node server.js --open
-pause
+if exist "dist\Onda\Onda.exe" (
+  start "" "dist\Onda\Onda.exe"
+) else (
+  npm.cmd start
+)

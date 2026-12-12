@@ -15,7 +15,11 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
           constructor(){super({iceTransportPolicy:'relay',iceServers:[]})}
         }
       })
-      await p.goto(url)
+      await p.goto(process.env.APP_JOIN ? String(data).trim() : url)
+      if(process.env.APP_JOIN && name==='Luis'){
+        await p.click('#joinMode')
+        await p.fill('#inviteInput',url)
+      }
       await p.fill('#nick',name)
       if(name==='Ana')await p.uncheck('#online')
       await p.click('#start')

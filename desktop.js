@@ -1,0 +1,42 @@
+const {app,BrowserWindow,session}=require('electron')
+const path=require('node:path')
+const smoke=process.argv.includes('--smoke-test')
+if(smoke)app.commandLine.appendSwitch('use-fake-device-for-media-stream')
+let win
+if(!app.requestSingleInstanceLock())app.quit()
+else {
+  app.on('second-instance',()=>{win?.restore();win?.focus()})
+  app.on('window-all-closed',()=>app.quit())
+  app.whenReady().then(async()=>{
+    const server=require('./server')
+    app.on('before-quit',server.stop)
+    const local=await server.ready
+    const origin=new URL(local).origin
+    const allowed=url=>new URL(url).origin===origin
+    session.defaultSession.setPermissionRequestHandler((wc,type,cb,d)=>{
+      cb(allowed(wc.getURL()) && type==='media' && d.mediaTypes?.every(t=>t==='audio'))
+    })
+    win=new BrowserWindow({width:610,height:860,minWidth:410,minHeight:570,
+      icon:path.join(__dirname,'onda.ico'),backgroundColor:'#090f16',show:false,
+      webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
+    win.removeMenu()
+    win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+    win.webContents.on('will-navigate',e=>e.preventDefault())
+    await win.loadURL(local)
+    if(!smoke)return win.show()
+    const ok=await win.webContents.executeJavaScript(`(async()=>{
+      $('nick').value='Prueba'
+      $('online').checked=false
+      $('start').click()
+      for(let i=0;i<80;i++){
+        await new Promise(r=>setTimeout(r,100))
+        if(!$('live').hidden && $('link').value){
+          $('leave').click()
+          return true
+        }
+      }
+      return false
+    })()`)
+    app.exit(ok?0:1)
+  }).catch(err=>{console.error(err);app.exit(2)})
+}

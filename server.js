@@ -2,7 +2,7 @@ const http = require('node:http')
 const {spawn} = require('node:child_process')
 const {randomUUID} = require('node:crypto')
 const {WebSocketServer} = require('ws')
-const page = require('node:fs').readFileSync('index.html')
+const page = require('node:fs').readFileSync(__dirname+'/index.html')
 const admin = randomUUID()
 const guests = new Map()
 let host, key, tunnel, title, url
@@ -75,6 +75,8 @@ ws.on('connection',(s,req)=>{
   })
 })
 
+let ready
+module.exports={stop,ready:new Promise(resolve=>{ready=resolve})}
 let retry=true
 ws.on('error',err=>{
   if(err.code==='EADDRINUSE' && retry){
@@ -89,7 +91,8 @@ ws.on('error',err=>{
 server.once('listening',()=>{
   base='http://127.0.0.1:'+server.address().port
   const local=base+'/#admin-'+admin
-  console.log(local)
+  ready(local)
+  if(require.main===module) console.log(local)
   if(process.argv.includes('--open'))spawn('explorer.exe',[local])
 })
 server.listen(port,'127.0.0.1')

@@ -1,11 +1,12 @@
 {
-  "name": "chat-voz",
+  "name": "onda",
   "version": "1.0.0",
   "description": "",
-  "main": "server.js",
+  "main": "desktop.js",
   "scripts": {
     "test": "node test.js",
-    "start": "node server.js"
+    "start": "electron .",
+    "build": "node build.js"
   },
   "keywords": [],
   "author": "",
@@ -15,6 +16,8 @@
     "ws": "^8.23.2"
   },
   "devDependencies": {
+    "electron": "^45.7.0",
     "playwright-core": "^1.66.0"
-  }
+  },
+  "productName": "Onda"
 }

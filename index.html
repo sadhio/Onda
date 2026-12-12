@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Onda · Voz</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#19343c,transparent 65%),#090f16;color:#edf7fa;font:16px system-ui;min-height:100vh;padding:6vh 16px}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#19343c,transparent 65%),#090f16;color:#edf7fa;font:16px system-ui;min-height:100vh;padding:6vh 16px}
 main{max-width:510px;margin:auto}header,.row{display:flex;align-items:center;gap:12px}header{letter-spacing:4px;font-weight:800;margin-bottom:32px}svg{color:#66efd0}
 article{background:#111c27;border:1px solid #293945;padding:clamp(18px,5vw,34px);border-radius:24px;box-shadow:0 24px 70px #0004}
 h1{margin:6px 0 24px;font-size:32px;overflow-wrap:anywhere}small{color:#70eaca;letter-spacing:2px;font-weight:bold}label,p,.row{color:#adc0cd;font-size:14px;line-height:1.55}label{display:block;margin:16px 0}
@@ -13,6 +13,8 @@ input[type=text],button{width:100%;margin-top:6px}button{cursor:pointer;backgrou
 <article>
 <form id="setup"><small>CHAT DE VOZ</small><h1 id="heading">Crear sala</h1>
 <label>Tu nombre<input type="text" id="nick" required maxlength="24" placeholder="Alias" pattern=".*\S.*"></label>
+<div id="modes" hidden class="row"><button type="button" id="createMode">Crear</button><button type="button" id="joinMode">Unirme</button></div>
+<label hidden id="inviteField">Invitación<input id="inviteInput" type="text" placeholder="Pega el enlace de Onda"></label>
 <div id="options"><label>Nombre de la sala<input type="text" id="room" maxlength="36" value="Entre amigos" required></label>
 <label><input type="checkbox" id="online" checked> Compartir por internet</label>
 <p id="hint">El enlace temporal usa Cloudflare. Compártelo solo con personas de confianza. Sin esta opción solo podrás probar en este PC.</p></div>
@@ -73,7 +75,23 @@ if(!owner){
   $('options').hidden=$('share').hidden=true
   $('heading').textContent=$('start').textContent='Entrar a la sala'
   if(!token){$('start').disabled=true;$('status').textContent='Abre el enlace completo de invitación.'}
-}else $('leave').textContent='Cerrar sala'
+}else{
+  $('modes').hidden=false
+  $('createMode').onclick=()=>mode(false)
+  $('joinMode').onclick=()=>mode(true)
+  mode(false)
+}
+function mode(join){
+  $('joinMode').disabled=join
+  $('createMode').disabled=!join
+  $('inviteField').hidden=!join
+  $('inviteInput').required=join
+  $('options').hidden=$('share').hidden=join
+  $('room').disabled=join
+  $('heading').textContent=$('start').textContent=join?'Entrar a la sala':'Crear sala'
+  $('leave').textContent=join?'Salir':'Cerrar sala'
+  $('status').textContent=''
+}
 function row(name){
   const el=document.createElement('div')
   el.className='row'
@@ -150,14 +168,22 @@ async function receive(m){
 }
 $('setup').onsubmit=async e=>{
   e.preventDefault()
+  let endpoint=location.origin, credential=owner?token.slice(6):token
+  if(owner && !$('inviteField').hidden){
+    const match=$('inviteInput').value.trim().match(/^(https:\/\/[a-z0-9-]+\.trycloudflare\.com|http:\/\/127\.0\.0\.1:\d+)\/#([a-f0-9-]{36})$/i)
+    if(!match){$('status').textContent='Pega una invitación completa de Onda.';return}
+    endpoint=match[1]
+    credential=match[2]
+  }
+  $('status').textContent=''
   $('start').disabled=true
   const filter=$('filters').checked
   try{
     ctx=new AudioContext({sampleRate:48000})
     await ctx.resume()
     stream=await navigator.mediaDevices.getUserMedia({audio:{sampleRate:48000,echoCancellation:filter,noiseSuppression:filter,autoGainControl:filter}})
-    socket=new WebSocket(location.origin.replace(/^http/,'ws'))
-    socket.onopen=()=>send({token:owner?token.slice(6):token,name:$('nick').value,title:$('room').value,online:$('online').checked})
+    socket=new WebSocket(endpoint.replace(/^http/,'ws'))
+    socket.onopen=()=>send({token:credential,name:$('nick').value,title:$('room').value,online:$('online').checked})
     let queue=Promise.resolve()
     socket.onmessage=e=>queue=queue.then(()=>receive(JSON.parse(e.data))).catch(()=> $('status').textContent='Error de audio. Vuelve a entrar.')
     socket.onclose=e=>{
