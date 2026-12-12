@@ -19,17 +19,24 @@ label{font-weight:600;font-size:13px}input[type=text]{display:block;background:#
 .switch,.row{padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}.switch{cursor:pointer}.switch svg{color:var(--dim)}
 em{display:block;font-style:normal;color:var(--dim);font-size:12px;font-weight:400;margin-top:4px}
 input[type=checkbox]{appearance:none;background:#48586b;border-radius:20px;width:36px;height:20px;padding:3px;margin:0 0 0 auto;cursor:pointer;flex:none}input[type=checkbox]:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fff}input:checked{background:var(--mint)}input:checked:before{transform:translateX(16px);background:#102b2b}
-footer{justify-content:space-between;margin-top:22px;color:var(--dim);font-size:13px}#start,#copy{background:var(--mint);color:#0a2926;min-width:142px;font-size:14px}#start:after{content:'→';font-size:18px;line-height:16px}
-#share{margin:18px 0}#link{margin:0;min-width:0}.row:before{content:attr(data-avatar)}.row b{overflow-wrap:anywhere}.row span{color:var(--dim);font-size:12px}.row input{margin-left:auto;width:25%}#leave{background:#492634;color:#ffadb9}#status{color:#ffc88e;margin:12px 0 0}#status:empty{display:none}
+footer{justify-content:space-between;margin-top:22px;color:var(--dim);font-size:13px}#start{background:var(--mint);color:#0a2926;min-width:142px;font-size:14px}#start:after{content:'→';font-size:18px;line-height:16px}
+.row:before{content:attr(data-avatar)}.row b{overflow-wrap:anywhere}.row span{color:var(--dim);font-size:12px}.row input{margin-left:auto;width:25%}#leave{background:#492634;color:#ffadb9}#status{color:#ffc88e;margin:12px 0 0}#status:empty{display:none}
 dialog{max-width:min(420px,90vw);background:#192331;color:white;border:1px solid #38495a;border-radius:16px;padding:25px;line-height:1.6}dialog::backdrop{background:#050910aa}dialog p{color:#bac7d6}
 @media(max-height:650px){article{padding-block:18px}.hero{margin-bottom:12px}.switch{padding:10px 0}footer{margin-top:14px}input[type=text]{margin-bottom:12px}}
-@media(max-width:710px){main{flex-direction:column}aside{width:100%;flex-direction:row;padding:6px;align-items:center}aside small,#monitor,.identity,aside button svg,#wave{display:none}#modes{display:flex}aside button{width:auto;padding:9px;margin:0}#privacy{margin:0 0 0 auto}article{padding:18px}#share,footer{flex-wrap:wrap}#link{flex:1;min-width:110px}}
+@media(max-width:710px){main{flex-direction:column}aside{width:100%;flex-direction:row;padding:6px;align-items:center}aside small,#monitor,.identity,aside button svg,#wave{display:none}#modes{display:flex}aside button{width:auto;padding:9px;margin:0}#privacy{margin:0 0 0 auto}article{padding:18px}footer{flex-wrap:wrap}}
 
 article:has(#live:not([hidden])){padding:20px 24px;display:flex;flex-direction:column}
 article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-height:0;display:flex;flex-direction:column}
 #live{display:flex;flex-direction:column;min-height:0;flex:1}
 #live h1{font-size:23px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#share{margin:12px 0}
+
+.roomHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.roomHeading>div:first-child{min-width:0}
+#copy{color:var(--mint);background:#193337;font-size:13px;gap:7px;padding:8px 11px;white-space:nowrap}
+#copy svg{width:17px;height:17px}
+#link{margin:6px 0}
+.mic[aria-pressed=true] .waves{display:none}
+
 #conversation{display:grid;grid-template-columns:minmax(200px,2fr) minmax(288px,3fr);gap:16px;min-height:0;flex:1;margin-top:10px}
 #people,#messages{overflow:auto;scrollbar-width:thin;scrollbar-color:#374559 transparent;min-height:0}
 #people .row{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:3px 10px;padding:10px 0}
@@ -77,8 +84,9 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 <label class="switch"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Compartir por internet<em id="hint">Genera un enlace privado de invitación.</em></span><input type="checkbox" id="online" checked></label></div>
 <label class="switch"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg><span>Reducir ruido y eco<em>Filtra sonidos de fondo del micrófono.</em></span><input type="checkbox" id="filters" checked></label>
 <footer><span>Hasta 6 personas</span><button id="start">Crear sala</button></footer></form>
-<section id="live" hidden><small id="count"></small><h1 id="title"></h1>
-<div id="share"><input aria-label="Invitación" type="text" id="link" readonly placeholder="Generando enlace…"><button id="copy" disabled>Copiar enlace</button></div>
+<section id="live" hidden><div class="roomHeading"><div><small id="count"></small><h1 id="title"></h1></div>
+<div id="share"><button id="copy" disabled title="Copiar enlace de invitación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span id="copyLabel" aria-live="polite">Copiar enlace</span></button></div></div>
+<input hidden aria-label="Invitación" type="text" id="link" readonly>
 <div id="conversation"><div id="people"></div>
 <div id="chatPanel"><small>CHAT DE SALA</small>
 <div id="messages" role="log" aria-label="Mensajes de la sala"></div>
@@ -197,7 +205,9 @@ function micButton(el,name,change){
   button.className='mic'
   button.type='button'
   if(!change)button.id='mute'
-  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/><path class="slash" d="M3 3l18 18" stroke-width="2.6"/></svg>'
+  button.innerHTML=change
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l5-4v14l-5-4H2z"/><path class="waves" d="M14 9q3 3 0 6M17 6q6 6 0 12M19 3q7 9 0 18"/><path class="slash" d="m15 9 6 6m0-6-6 6"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/><path class="slash" d="M3 3l18 18" stroke-width="2.6"/></svg>'
   function render(muted){
     button.setAttribute('aria-pressed',String(muted))
     button.title=change ? (muted?'Volver a escuchar a ':'Silenciar solo para mí a ')+name
@@ -350,26 +360,27 @@ $('setup').onsubmit=async e=>{
       busy(false);$('live').hidden=true
       $('status').textContent=e.code===4001?'Invitación inválida o sala llena.':'Sala cerrada o conexión perdida.'
       $('setup').hidden=false;$('modes').inert=false;$('start').disabled=false;$('people').replaceChildren()
-      $('link').value='';$('copy').disabled=true
+      $('link').hidden=true;$('link').value='';$('copy').disabled=true
     }
   }catch{ctx?.close();stream?.getTracks().forEach(t=>t.stop());$('status').textContent='Revisa el micrófono y los permisos del navegador.';$('modes').inert=false;$('start').disabled=false}
 }
 $('copy').onclick=async()=>{
-  $('link').select()
   const link=$('link').value
   try{
     if(window.onda){
       if(!await window.onda.copyInvite(link))throw Error('copy')
     }else await navigator.clipboard.writeText(link)
   }catch{
+    $('link').hidden=false
     $('link').focus()
     $('link').select()
     $('status').textContent='No se pudo copiar. Pulsa Ctrl+C para copiar el enlace seleccionado.'
     return
   }
   if($('status').textContent.startsWith('No se pudo copiar'))$('status').textContent=''
-  $('copy').textContent='Copiado'
-  setTimeout(()=>$('copy').textContent='Copiar enlace',1600)
+  $('link').hidden=true
+  $('copyLabel').textContent='Copiado'
+  setTimeout(()=>$('copyLabel').textContent='Copiar enlace',1600)
 }
 $('leave').onclick=()=>socket.close()
 window.onpagehide=()=>socket?.close()

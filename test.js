@@ -37,6 +37,7 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await a.fill('#message','Hola <b>amigos</b>')
     await a.press('#message','Enter')
     await a.waitForSelector('#messages p')
+    if(await a.isVisible('#link') || !await a.isVisible('#copy'))throw Error('Invitación compacta')
     const b=await join(await a.inputValue('#link'),'Luis')
     await b.waitForSelector('#messages p')
     if(await b.textContent('#messages p')!=='Hola <b>amigos</b>')throw Error('Historial')
@@ -60,7 +61,10 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       }
     })
     const remote='#people .mic:not(#mute)'
+    await a.waitForSelector(remote+' .waves')
     await a.click(remote)
+    await a.waitForSelector(remote+' .slash')
+    if(await a.isVisible(remote+' .waves'))throw Error('Parlante silenciado')
     await a.waitForFunction(()=>[...peers.values()][0].audio.muted)
     await a.click(remote)
     if(!process.env.BLOCK_DIRECT)await a.evaluate(()=>relay(peers.keys().next().value))
