@@ -49,6 +49,9 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 #live footer{margin-top:14px}
 @media(max-width:860px){main:has(#live:not([hidden])) aside{display:none}}
 @media(max-width:610px){article:has(#live:not([hidden])){padding:12px}#conversation{grid-template-columns:100%;grid-template-rows:auto minmax(210px,1fr)}#people{max-height:110px}#live{min-height:520px}#live footer button{font-size:12px;padding:10px}}
+
+#people .row b,#messages b,.identity b{color:var(--person,var(--mint))}
+#people .row:before,#avatar{color:var(--person,var(--mint));background:color-mix(in srgb,var(--person,var(--mint)) 17%,#101621)}
 </style>
 <header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA</header>
 <main><aside>
@@ -97,6 +100,7 @@ $('nick').oninput()
 let monitor
 function busy(active){
   clearInterval(monitor)
+  if(!active)tint(document.querySelector('.identity'),0)
   $('monitor').hidden=!active
   if(active){
     const start=Date.now(),analyser=ctx.createAnalyser()
@@ -179,17 +183,22 @@ function mode(join){
   $('leave').textContent=join?'Salir':'Cerrar sala'
   $('status').textContent=''
 }
-function row(name){
+const palette=['#62edcc','#c4a4ff','#ffbd79','#79caff','#ff99bd','#c6e782']
+function tint(el,color){
+  el.style.setProperty('--person',palette[color]||palette[0])
+}
+function row(name,color){
   const el=document.createElement('div')
+  tint(el,color)
   el.className='row';el.dataset.avatar=Array.from(name)[0]?.toUpperCase()||'?'
   el.innerHTML='<b></b><span></span>'
   el.firstChild.textContent=name
   $('people').append(el)
   return el
 }
-function add(id,name){
+function add(id,name,color){
   const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
-  const el=row(name), audio=new Audio(), volume=document.createElement('input')
+  const el=row(name,color), audio=new Audio(), volume=document.createElement('input')
   volume.type='range';volume.value=100;volume.ariaLabel='Volumen de '+name
   volume.oninput=()=>audio.volume=volume.value/100
   el.append(volume)
@@ -228,10 +237,11 @@ async function describe(pc,id){
   send({to:id,desc:pc.localDescription})
 }
 const clock=new Intl.DateTimeFormat('es-CL',{hour:'2-digit',minute:'2-digit'})
-function showChat({name,text,time}){
+function showChat({name,text,time,color}){
   const log=$('messages')
   const follow=log.scrollHeight-log.scrollTop-log.clientHeight<44
   const item=document.createElement('div')
+  tint(item,color)
   for(const [tag,value] of [['b',name],['time',clock.format(time)],['p',text]]){
     const node=document.createElement(tag)
     node.textContent=value
@@ -259,10 +269,11 @@ async function receive(m){
     busy(true);if(owner)localStorage.setItem('alias',$('nick').value);$('setup').hidden=true;$('live').hidden=false
     $('title').textContent=m.title
     for(const msg of m.history||[])showChat(msg)
-    row($('nick').value).lastChild.textContent='Tú'
-    for(const p of m.peers) await describe(add(p.id,p.name),p.id)
+    tint(document.querySelector('.identity'),m.color)
+    row($('nick').value,m.color).lastChild.textContent='Tú'
+    for(const p of m.peers) await describe(add(p.id,p.name,p.color),p.id)
   }
-  if(m.add)add(m.add,m.name)
+  if(m.add)add(m.add,m.name,m.color)
   if(m.remove)remove(m.remove)
   $('count').textContent=(peers.size+1)+' / 6 EN SALA'
   if(m.from && peers.has(m.from)){

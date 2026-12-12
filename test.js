@@ -45,7 +45,14 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await a.waitForSelector('#messages p:text("Hola Ana")')
     await a.setViewportSize({width:960,height:668})
     if(process.env.PREVIEW)await a.screenshot({path:process.env.TEMP+'/onda-chat.png'})
-    console.log('OK historial y chat')
+    for(const page of [a,b]){
+      const matches=await page.evaluate(()=>{
+        const colors=new Map([...document.querySelectorAll('#people b')].map(el=>[el.textContent,getComputedStyle(el).color]))
+        return new Set(colors.values()).size===2 && [...document.querySelectorAll('#messages b')].every(el=>colors.get(el.textContent)===getComputedStyle(el).color)
+      })
+      if(!matches)throw Error('Colores inconsistentes')
+    }
+    console.log('OK historial, chat y colores')
     if(!process.env.BLOCK_DIRECT)for(const p of [a,b])await p.waitForFunction(async()=>{
       for(const {pc,audio} of peers.values()){
         const stats=await pc.getStats()

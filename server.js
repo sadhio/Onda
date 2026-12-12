@@ -52,8 +52,10 @@ ws.on('connection',(s,req)=>{
           else send(s,{invite:base+'/#'+key})
         }
         s.name=String(m.name).slice(0,24)
-        send(s,{title,history,peers:Array.from(guests,([id,p])=>({id,name:p.name}))})
-        for(const p of guests.values()) send(p,{add:id,name:s.name})
+        const used=new Set(Array.from(guests.values(),p=>p.color))
+        s.color=[0,1,2,3,4,5].find(i=>!used.has(i))
+        send(s,{title,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color}))})
+        for(const p of guests.values()) send(p,{add:id,name:s.name,color:s.color})
         guests.set(id,s)
       }else if(typeof m.chat==='string'){
         const text=m.chat.trim()
@@ -61,7 +63,7 @@ ws.on('connection',(s,req)=>{
         const time=Date.now()
         if(time-(s.lastChat||0)<250)return send(s,{error:'Espera un instante antes de enviar otro mensaje.'})
         s.lastChat=time
-        const chat={name:s.name,text,time}
+        const chat={name:s.name,color:s.color,text,time}
         history.push(chat)
         if(history.length>100)history.shift()
         for(const p of guests.values())send(p,{chat})
