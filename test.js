@@ -34,7 +34,18 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       return p
     }
     const a=await join(String(data).trim(),'Ana')
+    await a.fill('#message','Hola <b>amigos</b>')
+    await a.press('#message','Enter')
+    await a.waitForSelector('#messages p')
     const b=await join(await a.inputValue('#link'),'Luis')
+    await b.waitForSelector('#messages p')
+    if(await b.textContent('#messages p')!=='Hola <b>amigos</b>')throw Error('Historial')
+    await b.fill('#message','Hola Ana')
+    await b.click('#compose button')
+    await a.waitForSelector('#messages p:text("Hola Ana")')
+    await a.setViewportSize({width:960,height:668})
+    if(process.env.PREVIEW)await a.screenshot({path:process.env.TEMP+'/onda-chat.png'})
+    console.log('OK historial y chat')
     if(!process.env.BLOCK_DIRECT)for(const p of [a,b])await p.waitForFunction(async()=>{
       for(const {pc,audio} of peers.values()){
         const stats=await pc.getStats()
@@ -58,6 +69,7 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await a.waitForFunction(()=>!stream.getAudioTracks()[0].enabled)
     await a.click('#leave')
     await b.waitForFunction(()=>stream.getTracks()[0].readyState==='ended')
+    await b.waitForFunction(()=>!$('messages').childElementCount)
     console.log('OK audio bidireccional, silencio y cierre')
   }finally{server.kill();await browser?.close()}
 })
