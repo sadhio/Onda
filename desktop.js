@@ -1,4 +1,4 @@
-const {app,BrowserWindow,session}=require('electron')
+const {app,BrowserWindow,session,ipcMain,clipboard}=require('electron')
 const path=require('node:path')
 const smoke=process.argv.includes('--smoke-test')
 if(smoke)app.setPath('userData',path.join(app.getPath('temp'),'OndaSmoke'))
@@ -20,7 +20,15 @@ else {
     win=new BrowserWindow({width:960,height:668,minWidth:760,minHeight:558,
       titleBarStyle:'hidden',titleBarOverlay:{color:'#0c111a',symbolColor:'#d2deea',height:41},
       icon:path.join(__dirname,'onda.ico'),backgroundColor:'#090f16',show:false,
-      webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
+      webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
+    let copied
+    const target=smoke ? {writeText:value=>{copied=value},readText:()=>copied} : clipboard
+    ipcMain.handle('copy-invite',(event,link)=>{
+      if(event.senderFrame!==win.webContents.mainFrame || !allowed(event.senderFrame.url)
+        || !link || link!==server.invite())return false
+      target.writeText(link)
+      return target.readText()===link
+    })
     win.removeMenu()
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     win.webContents.on('will-navigate',e=>e.preventDefault())
@@ -33,6 +41,9 @@ else {
       for(let i=0;i<80;i++){
         await new Promise(r=>setTimeout(r,100))
         if(!$('live').hidden && $('link').value){
+          await $('copy').onclick()
+          if($('copy').textContent!=='Copiado')return false
+          if(await window.onda.copyInvite('invalid'))return false
           $('leave').click()
           return true
         }

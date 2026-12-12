@@ -76,7 +76,7 @@ ws.on('connection',(s,req)=>{
 })
 
 let ready
-module.exports={stop,ready:new Promise(resolve=>{ready=resolve})}
+module.exports={stop,invite:()=>host && url && url+'/#'+key,ready:new Promise(resolve=>{ready=resolve})}
 let retry=true
 ws.on('error',err=>{
   if(err.code==='EADDRINUSE' && retry){

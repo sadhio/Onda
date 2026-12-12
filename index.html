@@ -264,7 +264,18 @@ $('mute').onclick=()=>{
 }
 $('copy').onclick=async()=>{
   $('link').select()
-  await navigator.clipboard.writeText($('link').value)
+  const link=$('link').value
+  try{
+    if(window.onda){
+      if(!await window.onda.copyInvite(link))throw Error('copy')
+    }else await navigator.clipboard.writeText(link)
+  }catch{
+    $('link').focus()
+    $('link').select()
+    $('status').textContent='No se pudo copiar. Pulsa Ctrl+C para copiar el enlace seleccionado.'
+    return
+  }
+  if($('status').textContent.startsWith('No se pudo copiar'))$('status').textContent=''
   $('copy').textContent='Copiado'
   setTimeout(()=>$('copy').textContent='Copiar enlace',1600)
 }
