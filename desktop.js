@@ -9,6 +9,16 @@ else {
   app.on('second-instance',()=>{win?.restore();win?.focus()})
   app.on('window-all-closed',()=>app.quit())
   app.whenReady().then(async()=>{
+    if(smoke && process.argv.includes('--test-invite')){
+      const {EventEmitter}=require('node:events')
+      require('node:child_process').spawn=()=>{
+        const proc=new EventEmitter()
+        proc.stderr=new EventEmitter()
+        proc.kill=()=>{}
+        setImmediate(()=>proc.stderr.emit('data','https://onda-prueba.trycloudflare.com'))
+        return proc
+      }
+    }
     const server=require('./server')
     app.on('before-quit',server.stop)
     const local=await server.ready
@@ -22,12 +32,12 @@ else {
       icon:path.join(__dirname,'onda.ico'),backgroundColor:'#090f16',show:false,
       webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
     let copied
-    const target=smoke ? {writeText:value=>{copied=value},readText:()=>copied} : clipboard
-    ipcMain.handle('copy-invite',(event,link)=>{
+    const target=smoke ? {writeText:async value=>{await new Promise(r=>setTimeout(r,20));copied=value},readText:async()=>copied} : clipboard
+    ipcMain.handle('copy-invite',async (event,link)=>{
       if(event.senderFrame!==win.webContents.mainFrame || !allowed(event.senderFrame.url)
         || !link || link!==server.invite())return false
-      target.writeText(link)
-      return target.readText()===link
+      await target.writeText(link)
+      return (await target.readText())===link
     })
     win.removeMenu()
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
@@ -36,7 +46,7 @@ else {
     if(!smoke)return win.show()
     const ok=await win.webContents.executeJavaScript(`(async()=>{
       $('nick').value='Prueba'
-      $('online').checked=false
+      $('online').checked=${process.argv.includes('--test-invite')}
       $('start').click()
       for(let i=0;i<80;i++){
         await new Promise(r=>setTimeout(r,100))
