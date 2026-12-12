@@ -10,7 +10,13 @@ main{align-items:stretch;min-height:0;gap:0}aside{display:flex;flex-direction:co
 small{font-size:11px;letter-spacing:1.5px;font-weight:700;color:var(--dim)}aside small{margin:0 12px 12px}button,input{font:inherit;color:inherit;accent-color:var(--mint)}
 button{border:0;cursor:pointer;border-radius:8px;background:#263345;padding:12px 18px;font-weight:600;justify-content:center}button:hover{filter:brightness(1.15)}button:disabled{cursor:default;opacity:.55}
 aside button{width:100%;background:transparent;color:var(--dim);justify-content:flex-start;padding:12px;margin-bottom:4px}aside button:hover{background:#1b2533}aside button:disabled{color:var(--mint);background:#193337;opacity:1}
-#monitor{padding:10px 12px}#elapsed{font-size:12px;font-variant-numeric:tabular-nums;color:var(--dim);margin-left:12px;border-left:1px solid #3d495a;padding-left:12px}meter{display:block;width:100%;margin-top:6px}meter::-webkit-meter-optimum-value{background:var(--mint)}#privacy{margin-top:auto}.identity{border-top:1px solid var(--line);padding:18px 6px 0}.identity b{display:block;overflow:hidden;text-overflow:ellipsis;max-width:124px;white-space:nowrap}
+#monitor{padding:10px 12px}#elapsed{font-size:12px;font-variant-numeric:tabular-nums;color:var(--dim);margin-left:12px;border-left:1px solid #3d495a;padding-left:12px}
+#micState{color:#dce6f2;font-weight:600}
+#level{display:block;appearance:none;width:100%;height:12px;margin-top:9px;background:#303e53;border-radius:6px;overflow:hidden}
+#level::-webkit-meter-bar{height:100%;background:#303e53;border:0;border-radius:6px}
+#level::-webkit-meter-optimum-value{background:#36ffac;border-radius:6px}
+#level::-moz-meter-bar{background:#36ffac;border-radius:6px}
+#privacy{margin-top:auto}.identity{border-top:1px solid var(--line);padding:18px 6px 0}.identity b{display:block;overflow:hidden;text-overflow:ellipsis;max-width:124px;white-space:nowrap}
 #avatar,.row:before{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;flex:none;background:#23474a;color:var(--mint);font-weight:700}
 article{flex:1;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#374559 transparent;padding:clamp(20px,5vh,58px) clamp(24px,5vw,76px)}
 .wrap{max-width:690px;margin:auto}.hero{justify-content:space-between;margin-bottom:24px;position:relative}.hero small,#count{color:var(--mint)}h1{font-size:30px;margin:6px 0 0;letter-spacing:-.8px;overflow-wrap:anywhere}
