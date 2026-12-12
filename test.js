@@ -31,6 +31,7 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       if(name==='Ana')await p.uncheck('#online')
       await p.click('#start')
       await p.waitForSelector('#live')
+      if(!await p.evaluate(()=>gateNode && microphone.getAudioTracks()[0].getSettings().autoGainControl===false))throw Error('Filtro o ganancia')
       return p
     }
     const a=await join(String(data).trim(),'Ana')
@@ -42,6 +43,26 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await a.press('#message','Enter')
     await a.waitForSelector('#messages p')
     if(await a.isVisible('#link') || !await a.isVisible('#copy'))throw Error('Invitación compacta')
+    const levels=await a.evaluate(async()=>{
+      const osc=ctx.createOscillator(),input=ctx.createGain(),meter=ctx.createAnalyser()
+      const gate=new AudioWorkletNode(ctx,'voice-gate',{outputChannelCount:[1]})
+      gate.port.postMessage(10**(-48/20))
+      osc.connect(input).connect(gate).connect(meter)
+      meter.connect(ctx.createMediaStreamDestination())
+      osc.start()
+      const sample=async amp=>{
+        input.gain.value=amp
+        await new Promise(r=>setTimeout(r,600))
+        const data=new Float32Array(meter.fftSize)
+        meter.getFloatTimeDomainData(data)
+        return Math.max(...data)
+      }
+      const results=[await sample(.001),await sample(.1),await sample(.001)]
+      osc.stop()
+      return results
+    })
+    console.log('Prueba de umbral',levels)
+    if(levels[0]>.0001 || levels[1]<.09 || levels[2]>.0001)throw Error('Umbral')
     await a.click('#mute')
     const b=await join(await a.inputValue('#link'),'Luis')
     await b.waitForSelector('.remoteMute')
