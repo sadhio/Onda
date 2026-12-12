@@ -59,6 +59,10 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
         return !audio.paused && [...stats.values()].some(s=>s.type==='inbound-rtp' && s.totalAudioEnergy>0)
       }
     })
+    const remote='#people .mic:not(#mute)'
+    await a.click(remote)
+    await a.waitForFunction(()=>[...peers.values()][0].audio.muted)
+    await a.click(remote)
     if(!process.env.BLOCK_DIRECT)await a.evaluate(()=>relay(peers.keys().next().value))
     for(const p of [a,b])await p.waitForFunction(()=>{
       const peer=[...peers.values()][0]
@@ -72,7 +76,12 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       return peer.frames>=5 && samples.some(n=>Math.abs(n)>0.001)
     },null,{timeout:15000})
     console.log('OK retransmisión en ambas direcciones')
+    await a.click(remote)
+    await a.waitForFunction(()=>[...peers.values()][0].gain.gain.value===0 && stream.getAudioTracks()[0].enabled)
+    await a.click(remote)
+    await a.waitForFunction(()=>[...peers.values()][0].gain.gain.value===1)
     await a.click('#mute')
+    console.log('OK iconos de silencio local y remoto')
     await a.waitForFunction(()=>!stream.getAudioTracks()[0].enabled)
     await a.click('#leave')
     await b.waitForFunction(()=>stream.getTracks()[0].readyState==='ended')
