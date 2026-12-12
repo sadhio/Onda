@@ -44,7 +44,12 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await b.fill('#message','Hola Ana')
     await b.click('#compose button')
     await a.waitForSelector('#messages p:text("Hola Ana")')
-    await a.setViewportSize({width:960,height:668})
+    for(const [width,height] of [[390,740],[760,558],[960,668]]){
+      await a.setViewportSize({width,height})
+      const list=await a.locator('aside #people').boundingBox()
+      const chat=await a.locator('#chatPanel').boundingBox()
+      if(!list || !chat || chat.height<180 || (width>710 && list.x+list.width>chat.x))throw Error('Distribución '+width)
+    }
     if(process.env.PREVIEW)await a.screenshot({path:process.env.TEMP+'/onda-chat.png'})
     for(const page of [a,b]){
       const matches=await page.evaluate(()=>{

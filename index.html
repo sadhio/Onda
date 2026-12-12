@@ -10,7 +10,7 @@ main{align-items:stretch;min-height:0;gap:0}aside{display:flex;flex-direction:co
 small{font-size:11px;letter-spacing:1.5px;font-weight:700;color:var(--dim)}aside small{margin:0 12px 12px}button,input{font:inherit;color:inherit;accent-color:var(--mint)}
 button{border:0;cursor:pointer;border-radius:8px;background:#263345;padding:12px 18px;font-weight:600;justify-content:center}button:hover{filter:brightness(1.15)}button:disabled{cursor:default;opacity:.55}
 aside button{width:100%;background:transparent;color:var(--dim);justify-content:flex-start;padding:12px;margin-bottom:4px}aside button:hover{background:#1b2533}aside button:disabled{color:var(--mint);background:#193337;opacity:1}
-#monitor{padding:10px 12px}#elapsed{font-size:22px;font-variant-numeric:tabular-nums}meter{display:block;width:100%;margin-top:6px}meter::-webkit-meter-optimum-value{background:var(--mint)}#privacy{margin-top:auto}.identity{border-top:1px solid var(--line);padding:18px 6px 0}.identity b{display:block;overflow:hidden;text-overflow:ellipsis;max-width:124px;white-space:nowrap}
+#monitor{padding:10px 12px}#elapsed{font-size:12px;font-variant-numeric:tabular-nums;color:var(--dim);margin-left:12px;border-left:1px solid #3d495a;padding-left:12px}meter{display:block;width:100%;margin-top:6px}meter::-webkit-meter-optimum-value{background:var(--mint)}#privacy{margin-top:auto}.identity{border-top:1px solid var(--line);padding:18px 6px 0}.identity b{display:block;overflow:hidden;text-overflow:ellipsis;max-width:124px;white-space:nowrap}
 #avatar,.row:before{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;flex:none;background:#23474a;color:var(--mint);font-weight:700}
 article{flex:1;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#374559 transparent;padding:clamp(20px,5vh,58px) clamp(24px,5vw,76px)}
 .wrap{max-width:690px;margin:auto}.hero{justify-content:space-between;margin-bottom:24px;position:relative}.hero small,#count{color:var(--mint)}h1{font-size:30px;margin:6px 0 0;letter-spacing:-.8px;overflow-wrap:anywhere}
@@ -37,7 +37,7 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 #link{margin:6px 0}
 .mic[aria-pressed=true] .waves{display:none}
 
-#conversation{display:grid;grid-template-columns:minmax(200px,2fr) minmax(288px,3fr);gap:16px;min-height:0;flex:1;margin-top:10px}
+#conversation{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;flex:1;margin-top:10px}
 #people,#messages{overflow:auto;scrollbar-width:thin;scrollbar-color:#374559 transparent;min-height:0}
 #people .row{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:3px 10px;padding:10px 0}
 #people .row:before{grid-row:1/3;width:32px;height:32px}
@@ -59,8 +59,23 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 #compose input{margin:0;min-width:0;background:#1a2533}
 #compose button{background:var(--mint);color:#102722;padding:0 11px}
 #live footer{margin-top:14px}
-@media(max-width:860px){main:has(#live:not([hidden])) aside{display:none}}
-@media(max-width:610px){article:has(#live:not([hidden])){padding:12px}#conversation{grid-template-columns:100%;grid-template-rows:auto minmax(210px,1fr)}#people{max-height:110px}#live{min-height:520px}#live footer button{font-size:12px;padding:10px}}
+
+aside:has(#people:not([hidden])){width:clamp(226px,27vw,302px);padding:24px 14px 10px}
+aside:has(#people:not([hidden])) .identity{display:none}
+#people{flex:1;padding:0 6px}
+#people .mic{width:32px;margin:0;justify-content:center}
+#monitor{border-top:1px solid var(--line)}
+@media(max-width:710px){
+  aside:has(#people:not([hidden])){width:100%;padding:4px 8px;min-height:0;flex:none}
+  #people{display:flex;gap:14px;overflow-x:auto}
+  #people .row{flex:none;width:175px;border:0;padding:6px 0}
+  #people button svg{display:block}
+  article:has(#live:not([hidden])){padding:12px}
+  #live{min-height:310px}
+  #live footer button{font-size:12px;padding:10px}
+  #copy{padding:8px;font-size:12px}
+}
+
 
 #people .row b,#messages b,.identity b{color:var(--person,var(--mint))}
 #people .row:before,#avatar{color:var(--person,var(--mint));background:color-mix(in srgb,var(--person,var(--mint)) 17%,#101621)}
@@ -72,7 +87,8 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 <button id="createMode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Crear sala</button>
 <button id="joinMode"><svg viewBox="0 0 24 24"><path d="M13 4h7v16h-7M3 12h12m-5-5 5 5-5 5"/></svg>Unirme</button>
 </div>
-<div hidden id="monitor"><b id="elapsed">00:00</b><em id="micState">Micrófono</em><meter id="level" max="1" value="0" aria-label="Nivel de micrófono"></meter></div>
+<div id="people" hidden aria-label="Participantes"></div>
+<div hidden id="monitor"><em id="micState">Micrófono</em><meter id="level" max="1" value="0" aria-label="Nivel de micrófono"></meter></div>
 <button id="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></svg>Privacidad</button>
 <div class="identity"><div id="avatar">?</div><div><b id="alias">Invitado</b><em id="presence">Fuera de sala</em></div></div>
 </aside>
@@ -84,10 +100,10 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 <label class="switch"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Compartir por internet<em id="hint">Genera un enlace privado de invitación.</em></span><input type="checkbox" id="online" checked></label></div>
 <label class="switch"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg><span>Reducir ruido y eco<em>Filtra sonidos de fondo del micrófono.</em></span><input type="checkbox" id="filters" checked></label>
 <footer><span>Hasta 6 personas</span><button id="start">Crear sala</button></footer></form>
-<section id="live" hidden><div class="roomHeading"><div><small id="count"></small><h1 id="title"></h1></div>
+<section id="live" hidden><div class="roomHeading"><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
 <div id="share"><button id="copy" disabled title="Copiar enlace de invitación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span id="copyLabel" aria-live="polite">Copiar enlace</span></button></div></div>
 <input hidden aria-label="Invitación" type="text" id="link" readonly>
-<div id="conversation"><div id="people"></div>
+<div id="conversation">
 <div id="chatPanel"><small>CHAT DE SALA</small>
 <div id="messages" role="log" aria-label="Mensajes de la sala"></div>
 <form id="compose"><input id="message" type="text" aria-label="Mensaje" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="1000"><button aria-label="Enviar mensaje" title="Enviar (Enter)"><svg viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 3-9zM6 12h15"/></svg></button></form></div></div><footer><button id="leave">Salir</button></footer></section>
@@ -114,6 +130,8 @@ let monitor
 function busy(active){
   clearInterval(monitor)
   if(!active)tint(document.querySelector('.identity'),0)
+  $('people').hidden=!active
+  $('elapsed').textContent='00:00'
   $('monitor').hidden=!active
   if(active){
     const start=Date.now(),analyser=ctx.createAnalyser()
@@ -130,7 +148,7 @@ function busy(active){
   }
   $('modes').hidden=active||!owner
   $('presence').textContent=active?'En sala':'Fuera de sala'
-  $('navTitle').textContent=active?'SALA ACTIVA':'SALAS DE VOZ'
+  $('navTitle').textContent=active?'PARTICIPANTES':'SALAS DE VOZ'
 }
 
 let socket,stream,ctx,capture
