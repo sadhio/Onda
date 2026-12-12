@@ -34,7 +34,7 @@ dialog{max-width:min(420px,90vw);background:#192331;color:white;border:1px solid
 article:has(#live:not([hidden])){padding:20px 24px;display:flex;flex-direction:column}
 article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-height:0;display:flex;flex-direction:column}
 #live{display:flex;flex-direction:column;min-height:0;flex:1}
-#live h1{font-size:23px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#roomHeader h1{font-size:23px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 
 .roomHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .roomHeading>div:first-child{min-width:0}
@@ -43,11 +43,11 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 #link{margin:6px 0}
 .mic[aria-pressed=true] .waves{display:none}
 
-#conversation{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;flex:1;margin-top:10px}
+#conversation{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;flex:1;margin-top:0}
 #people,#messages{overflow:auto;scrollbar-width:thin;scrollbar-color:#374559 transparent;min-height:0}
 #people .row{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:3px 10px;padding:10px 0}
 #people .row:before{grid-row:1/3;width:32px;height:32px}
-#live footer{justify-content:flex-end}
+
 .mic{grid-column:3;grid-row:1/3;padding:6px;color:var(--dim);background:transparent}
 .mic:hover{background:#263345;color:white}
 .mic[aria-pressed=true]{background:#492634;color:#ffadb9}
@@ -56,7 +56,16 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 #chatPanel{background:#0e1520;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 #chatPanel small{padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mint)}
 #messages{flex:1;padding:0 14px;overflow-wrap:anywhere}
-#messages:empty:after{content:"Aún no hay mensajes. Saluda a la sala.";color:var(--dim);display:block;padding:20px 0;font-size:13px}
+#messages:empty{flex:0}
+#messages:not(:empty)+#welcome{display:none}
+#welcome{flex:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:14px;gap:10px;overflow:auto}
+#welcome svg{width:46px;height:46px;color:var(--mint);stroke-width:1.4}
+#welcome strong{font-size:21px}
+#welcome span{color:var(--dim);font-size:13px}
+#suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+#suggestions button{background:#192937;color:#bdeee5;border:1px solid #2d4852;border-radius:20px;padding:7px 13px;font-size:13px}
+#suggestions button:hover{background:#254149}
+@media(max-height:600px){#welcome svg,#welcome span{display:none}}
 #messages div{margin:12px 0;line-height:1.45}
 #messages b{color:var(--mint);font-size:13px}
 #messages time{color:var(--dim);font-size:11px;margin-left:8px}
@@ -64,7 +73,7 @@ article:has(#live:not([hidden])) .wrap{width:100%;max-width:1200px;flex:1;min-he
 #compose{display:flex;gap:6px;padding:9px}
 #compose input{margin:0;min-width:0;background:#1a2533}
 #compose button{background:var(--mint);color:#102722;padding:0 11px}
-#live footer{margin-top:14px}
+
 
 aside:has(#people:not([hidden])){width:clamp(226px,27vw,302px);padding:24px 14px 10px}
 aside:has(#people:not([hidden])) .identity{display:none}
@@ -78,7 +87,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
   #people button svg{display:block}
   article:has(#live:not([hidden])){padding:12px}
   #live{min-height:310px}
-  #live footer button{font-size:12px;padding:10px}
+  
   #copy{padding:8px;font-size:12px}
 }
 
@@ -87,9 +96,35 @@ aside:has(#people:not([hidden])) .identity{display:none}
 #people .row:before,#avatar{color:var(--person,var(--mint));background:color-mix(in srgb,var(--person,var(--mint)) 17%,#101621)}
 #people .remoteMute{display:inline-flex;color:#ff889a;vertical-align:middle;margin-left:6px}
 .remoteMute svg{width:17px;height:17px;stroke-width:2.2}
+
+#roomHeader{flex-wrap:wrap;flex:none;padding:0 6px 16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+#roomHeader small{margin:0;display:inline;font-size:10px}
+#roomHeader h1{font-size:20px}
+#roomHeader>div:first-child{width:100%}
+#copy,#leave{margin:0;justify-content:center}
+#share{width:100%}
+#link{margin:0}
+#roomHeader #copy{width:100%}
+#leave{padding:10px}
+@media(max-width:710px){
+  aside:has(#people:not([hidden])){display:grid;grid-template-columns:1fr auto auto;gap:4px}
+  #roomHeader{display:contents}
+  #roomHeader h1{font-size:15px;margin-top:2px}
+  #elapsed{font-size:10px;margin-left:5px;padding-left:5px}
+  #people{grid-column:1/3;grid-row:2}
+  #leave{grid-column:3;grid-row:1;font-size:12px}
+  #privacy{grid-column:3;grid-row:2;font-size:12px}
+  #link{grid-column:1/-1}
+  #share{grid-column:2;grid-row:1}
+  #copy svg{display:block}
+  #copyLabel{font-size:11px}
+}
 </style>
 <header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA</header>
 <main><aside>
+<div id="roomHeader" class="roomHeading" hidden><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
+<div id="share"><button id="copy" disabled title="Copiar enlace de invitación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span id="copyLabel" aria-live="polite">Copiar enlace</span></button></div>
+<input hidden aria-label="Invitación" type="text" id="link" readonly></div>
 <small id="navTitle">SALAS DE VOZ</small>
 <div id="modes" hidden>
 <button id="createMode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Crear sala</button>
@@ -97,7 +132,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
 </div>
 <div id="people" hidden aria-label="Participantes"></div>
 <div hidden id="monitor"><em id="micState">Micrófono</em><meter id="level" max="1" value="0" aria-label="Nivel de micrófono"></meter></div>
-<button id="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></svg>Privacidad</button>
+<button id="leave" hidden>Salir</button><button id="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></svg>Privacidad</button>
 <div class="identity"><div id="avatar">?</div><div><b id="alias">Invitado</b><em id="presence">Fuera de sala</em></div></div>
 </aside>
 <article><div class="wrap"><form id="setup">
@@ -108,13 +143,13 @@ aside:has(#people:not([hidden])) .identity{display:none}
 <label class="switch"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Compartir por internet<em id="hint">Genera un enlace privado de invitación.</em></span><input type="checkbox" id="online" checked></label></div>
 <label class="switch"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg><span>Reducir ruido y eco<em>Filtra sonidos de fondo del micrófono.</em></span><input type="checkbox" id="filters" checked></label>
 <footer><span>Hasta 6 personas</span><button id="start">Crear sala</button></footer></form>
-<section id="live" hidden><div class="roomHeading"><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
-<div id="share"><button id="copy" disabled title="Copiar enlace de invitación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span id="copyLabel" aria-live="polite">Copiar enlace</span></button></div></div>
-<input hidden aria-label="Invitación" type="text" id="link" readonly>
-<div id="conversation">
+<section id="live" hidden><div id="conversation">
 <div id="chatPanel"><small>CHAT DE SALA</small>
 <div id="messages" role="log" aria-label="Mensajes de la sala"></div>
-<form id="compose"><input id="message" type="text" aria-label="Mensaje" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="1000"><button aria-label="Enviar mensaje" title="Enviar (Enter)"><svg viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 3-9zM6 12h15"/></svg></button></form></div></div><footer><button id="leave">Salir</button></footer></section>
+<div id="welcome"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23a12 12 0 1 1 5 4l-7 2zM10 15v3m4-7v11m4-13v14m4-10v5"/></svg>
+<strong>¡Abre la conversación!</strong><span>Elige una frase para editarla o escribe tu mensaje.</span>
+<div id="suggestions"><button>¡Hola! 👋</button><button>¿Me escuchan?</button><button>¿Jugamos?</button></div></div>
+<form id="compose"><input id="message" type="text" aria-label="Mensaje" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="1000"><button aria-label="Enviar mensaje" title="Enviar (Enter)"><svg viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 3-9zM6 12h15"/></svg></button></form></div></div></section>
 <p id="status" role="status"></p></div></article></main>
 <dialog id="info"><strong>Privacidad de la sala</strong><p>Los últimos 100 mensajes están disponibles para quienes entren y se borran al cerrar la sala. El chat pasa por el servidor sin cifrado de extremo a extremo. Comparte el enlace solo con personas de confianza. Quien lo tenga puede entrar. En una conexión directa los participantes pueden conocer tu IP.</p><p>Cloudflare gestiona el enlace temporal. Si falla el audio directo, la voz pasa por el anfitrión y, en internet, por Cloudflare sin cifrado de extremo a extremo.</p><form method="dialog"><button>Entendido</button></form></dialog>
 <script>
@@ -138,6 +173,7 @@ let monitor
 function busy(active){
   clearInterval(monitor)
   if(!active)tint(document.querySelector('.identity'),0)
+  $('roomHeader').hidden=$('leave').hidden=!active
   $('people').hidden=!active
   $('elapsed').textContent='00:00'
   $('monitor').hidden=!active
@@ -328,6 +364,12 @@ function showChat({name,text,time,color}){
   if(log.childElementCount>100)log.firstChild.remove()
   if(follow)log.scrollTop=log.scrollHeight
 }
+$('suggestions').onclick=e=>{
+  if(e.target.tagName!=='BUTTON')return
+  const input=$('message')
+  input.setRangeText(e.target.textContent,input.selectionStart,input.selectionEnd,'end')
+  input.focus()
+}
 $('compose').onsubmit=e=>{
   e.preventDefault()
   const input=$('message')
@@ -344,7 +386,7 @@ async function receive(m){
   if(m.peers){
     $('status').textContent=''
     busy(true);if(owner)localStorage.setItem('alias',$('nick').value);$('setup').hidden=true;$('live').hidden=false
-    $('title').textContent=m.title
+    $('title').title=$('title').textContent=m.title
     for(const msg of m.history||[])showChat(msg)
     tint(document.querySelector('.identity'),m.color)
     const self=row($('nick').value,m.color)

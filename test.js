@@ -34,6 +34,10 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       return p
     }
     const a=await join(String(data).trim(),'Ana')
+    await a.setViewportSize({width:960,height:668})
+    if(process.env.PREVIEW)await a.screenshot({path:process.env.TEMP+'/onda-empty.png'})
+    await a.click('#suggestions button:first-child')
+    if(!await a.inputValue('#message') || await a.isVisible('#messages p'))throw Error('Borrador')
     await a.fill('#message','Hola <b>amigos</b>')
     await a.press('#message','Enter')
     await a.waitForSelector('#messages p')
