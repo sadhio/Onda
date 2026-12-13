@@ -10,3 +10,18 @@ Para reinstalar en Windows x64 usa Node 22 o superior, npm ci y coloca el binari
 
 Para desarrollar usa npm start. Con la app cerrada ejecuta npm run build para generar dist/Onda en Windows x64. Mantén juntos todos los archivos de esa carpeta. El ejecutable es portable y no está firmado.
 El chat de sala admite 1000 caracteres por mensaje. Los últimos 100 mensajes se mantienen en memoria y se muestran a nuevos participantes hasta cerrar la sala. No hay cifrado de extremo a extremo en el chat.
+
+## Onda 1.1.0 · Voz y controles de escritorio
+
+En **Ajustes**, antes de entrar, pulsa **Detectar dispositivos** para autorizar el micrófono y elegir entrada y salida. Si cambia el dispositivo, sal y vuelve a entrar. El navegador puede limitar las salidas disponibles. Los ajustes se guardan en el perfil local de cada origen. Una invitación web con otro dominio tendrá preferencias independientes.
+
+- El aro verde indica actividad de audio, incluida cualquier señal ambiental que supere el umbral.
+- Puedes desactivar los sonidos de entrada y salida en Ajustes.
+- En Windows, elige F7, F8, F9 o F10 para mantener pulsado al hablar. La tecla también llega al juego. El silencio manual prevalece sobre la tecla.
+- Para silenciar o reactivar el micrófono, mira la combinación activa junto al medidor. Onda intenta Ctrl+Shift+M, Ctrl+Alt+M y Ctrl+Shift+F11, en ese orden. El atajo solo se registra en la sala.
+- Al minimizar, Onda sigue conectada y el micrófono conserva su estado. Pulsa el icono de la bandeja para volver. El menú contextual permite silenciar o salir. Puedes desactivar este comportamiento en Ajustes.
+- Los invitados web conservan el chat, los filtros, los indicadores y los controles manuales. La bandeja y los atajos globales requieren la aplicación de Windows.
+
+### Pruebas
+
+Ejecuta `npm test` para comprobar dos clientes con audio simulado. En PowerShell, establece `$env:BLOCK_DIRECT=1` para forzar el respaldo. Después de `npm run build`, ejecuta `dist\Onda\Onda.exe --smoke-test --test-controls` para comprobar la integración de escritorio con dispositivos y eventos de tecla simulados. La prueba requiere un atajo disponible.
