@@ -29,6 +29,8 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       }
       await p.click('#settingsButton')
       await p.waitForSelector('#settings[open]')
+      await p.click('#detect')
+      await p.waitForFunction(()=>document.getElementById('inputDevice').options.length>1)
       await p.click('#done')
       await p.fill('#nick',name)
       if(name==='Ana')await p.uncheck('#online')

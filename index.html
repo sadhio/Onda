@@ -138,8 +138,11 @@ aside:has(#people:not([hidden])) .identity{display:none}
 <header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA<button id="settingsButton"><svg viewBox="0 0 24 24"><path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>Ajustes</button></header>
 <dialog id="settings" aria-labelledby="settingsTitle">
 <h2 id="settingsTitle">Ajustes de voz</h2>
+<label class="switch">Micrófono<select id="inputDevice"><option value="">Predeterminado</option></select></label>
+<label class="switch">Salida de audio<select id="outputDevice"><option value="">Predeterminada</option></select></label>
+<button id="detect">Detectar dispositivos</button><em id="deviceError" role="status"></em>
 <label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
-<em id="deviceNote">Los filtros se aplican al entrar a la sala.</em>
+<em id="deviceNote">Elige dispositivos y filtros antes de entrar a la sala. Detectar solicita permiso de micrófono.</em>
 <footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
 <div id="roomHeader" class="roomHeading" hidden><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
@@ -178,9 +181,32 @@ aside:has(#people:not([hidden])) .identity{display:none}
 const $=id=>document.getElementById(id)
 const token=location.hash.slice(1), owner=token.startsWith('admin-')
 const peers=new Map()
+const deviceFields=['inputDevice','outputDevice']
+async function devices(request=false){
+  try{
+    if(request){
+      const temp=await navigator.mediaDevices.getUserMedia({audio:true})
+      temp.getTracks().forEach(t=>t.stop())
+    }
+    const list=await navigator.mediaDevices.enumerateDevices()
+    for(const [i,id] of deviceFields.entries()){
+      const select=$(id),current=select.value
+      select.length=1
+      for(const d of list)if(d.kind===(i?'audiooutput':'audioinput') && d.deviceId && d.deviceId!=='default')
+        select.add(new Option(d.label||'Dispositivo '+select.length,d.deviceId))
+      select.value=current
+      if(select.selectedIndex<0)select.selectedIndex=0
+    }
+    $('deviceError').textContent=''
+  }catch{$('deviceError').textContent='No se pudo acceder a los dispositivos. Revisa los permisos.'}
+}
+$('detect').onclick=()=>devices(true)
 $('settingsButton').onclick=()=>{
   $('clean').checked=$('filters').checked
   $('clean').disabled=!$('live').hidden
+  for(const id of [...deviceFields,'detect'])$(id).disabled=!$('live').hidden
+  if(!AudioContext.prototype.setSinkId || !HTMLMediaElement.prototype.setSinkId)$('outputDevice').disabled=true
+  devices()
   $('settings').showModal()
 }
 $('clean').onchange=()=>$('filters').checked=$('clean').checked
@@ -277,7 +303,7 @@ $('gate').oninput=()=>{
 }
 async function prepareVoice(filter){
   microphone=await navigator.mediaDevices.getUserMedia({audio:{
-    sampleRate:48000,channelCount:1,echoCancellation:filter,noiseSuppression:filter,autoGainControl:false
+    deviceId:$('inputDevice').value||undefined,sampleRate:48000,channelCount:1,echoCancellation:filter,noiseSuppression:filter,autoGainControl:false
   }})
   stream=microphone
   $('gateControl').hidden=true
@@ -438,7 +464,12 @@ function add(id,name,color,muted=false){
     },3000)
   }
   state()
-  pc.ontrack=e=>{
+  pc.ontrack=async e=>{
+    if(ctx.sinkId){
+      try{await audio.setSinkId(ctx.sinkId)}
+      catch{$('status').textContent='No se pudo usar la salida elegida. Revisa los ajustes.';return}
+    }
+    if(!peers.has(id) || peers.get(id).gain)return
     audio.srcObject=e.streams[0]
     watchVoice(peers.get(id),ctx.createMediaStreamSource(e.streams[0]))
     audio.play().catch(()=>{
@@ -545,6 +576,10 @@ $('setup').onsubmit=async e=>{
   try{
     ctx=new AudioContext({sampleRate:48000})
     await ctx.resume()
+    if($('outputDevice').value){
+      try{await ctx.setSinkId($('outputDevice').value)}
+      catch{throw new Error('output')}
+    }
     await prepareVoice(filter)
     socket=new WebSocket(endpoint.replace(/^http/,'ws'))
     socket.onopen=()=>send({token:credential,name:$('nick').value,title:$('room').value,online:$('online').checked})
@@ -560,7 +595,7 @@ $('setup').onsubmit=async e=>{
       $('setup').hidden=false;$('modes').inert=false;$('start').disabled=false;$('people').replaceChildren()
       $('link').hidden=true;$('link').value='';$('copy').disabled=true
     }
-  }catch{releaseVoice();$('status').textContent='Revisa el micrófono y los permisos del navegador.';$('modes').inert=false;$('start').disabled=false}
+  }catch(err){releaseVoice();$('status').textContent=err.message==='output'?'Selecciona otra salida de audio en Ajustes.':'Revisa el micrófono y los permisos del navegador.';$('modes').inert=false;$('start').disabled=false}
 }
 $('copy').onclick=async()=>{
   const link=$('link').value
