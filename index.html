@@ -146,6 +146,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
 <label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
 <label class="switch" id="holdRow">Pulsar para hablar<select id="hold"><option value="0">Desactivado</option><option value="7">F7</option><option value="8">F8</option><option value="9">F9</option><option value="10">F10</option></select></label>
 <label class="switch" id="muteRow">Silenciar con Ctrl + Shift + M<input type="checkbox" id="muteKey" checked></label>
+<label class="switch" id="trayRow">Minimizar a la bandeja<input type="checkbox" id="trayMode" checked></label>
 <footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
 <div id="roomHeader" class="roomHeading" hidden><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
@@ -405,6 +406,8 @@ const palette=['#62edcc','#c4a4ff','#ffbd79','#79caff','#ff99bd','#c6e782']
 function tint(el,color){
   el.style.setProperty('--person',palette[color]||palette[0])
 }
+$('trayRow').hidden=!window.onda
+$('trayMode').onchange=()=>window.onda?.tray($('trayMode').checked)
 $('muteRow').hidden=!window.onda
 window.onda?.onMute(()=>$('mute')?.click())
 async function registerMute(active){

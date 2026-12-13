@@ -1,12 +1,12 @@
-const {app,BrowserWindow,session,globalShortcut,ipcMain,clipboard}=require('electron')
+const {app,BrowserWindow,Menu,Tray,session,globalShortcut,ipcMain,clipboard}=require('electron')
 const path=require('node:path')
 const smoke=process.argv.includes('--smoke-test')
 if(smoke)app.setPath('userData',path.join(app.getPath('temp'),'OndaSmoke'))
 if(smoke)app.commandLine.appendSwitch('use-fake-device-for-media-stream')
-let win
+let win,tray
 if(!smoke && !app.requestSingleInstanceLock())app.quit()
 else {
-  app.on('second-instance',()=>{win?.restore();win?.focus()})
+  app.on('second-instance',()=>{win?.show();win?.restore();win?.focus()})
   app.on('window-all-closed',()=>app.quit())
   app.whenReady().then(async()=>{
     if(smoke && process.argv.includes('--test-invite')){
@@ -49,6 +49,24 @@ else {
       clearMute()
       return !enable || globalShortcut.register(muteKey,()=>win.webContents.send('toggle-mute'))
     })
+    if(!smoke){
+      const restore=()=>{win.show();win.restore();win.focus()}
+      tray=new Tray(path.join(__dirname,'onda.ico'))
+      tray.setToolTip('Onda · Voz y chat')
+      tray.setContextMenu(Menu.buildFromTemplate([
+        {label:'Abrir Onda',click:restore},
+        {label:'Silenciar o activar micrófono',click:()=>win.webContents.send('toggle-mute')},
+        {type:'separator'},
+        {label:'Salir de Onda',click:()=>app.quit()}
+      ]))
+      tray.on('click',restore)
+      let toTray=true
+      ipcMain.on('tray-mode',(event,value)=>{
+        if(event.senderFrame===win.webContents.mainFrame)toTray=!!value
+      })
+      win.on('minimize',()=>{if(toTray)win.hide()})
+      app.on('will-quit',()=>tray.destroy())
+    }
     win.removeMenu()
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     win.webContents.on('will-navigate',e=>e.preventDefault())
