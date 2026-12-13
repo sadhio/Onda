@@ -91,6 +91,16 @@ else {
           if($('copy').textContent!=='Copiado')return false
           if(await window.onda.copyInvite('invalid'))return false
           if(${controls}){
+            $('settingsButton').click()
+            await devices(true)
+            if(['clean','inputDevice','outputDevice','detect'].some(id=>$(id).disabled))return false
+            $('clean').checked=$('filters').checked=false
+            await switchAudio('filters')
+            if(gateNode)return false
+            $('clean').checked=$('filters').checked=true
+            await switchAudio('filters')
+            if(!gateNode)return false
+            $('done').click()
             $('hold').value='8'
             $('hold').onchange()
             if(stream.getAudioTracks()[0].enabled)return false

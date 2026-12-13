@@ -144,7 +144,7 @@ kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #
 <label class="switch">Salida de audio<select id="outputDevice"><option value="">Predeterminada</option></select></label>
 <button id="detect">Detectar dispositivos</button><em id="deviceError" role="status"></em>
 <label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
-<em id="deviceNote">Elige dispositivos y filtros antes de entrar a la sala. Detectar solicita permiso de micrófono.</em>
+<em id="deviceNote">Los cambios se aplican en directo. Detectar solicita acceso al micrófono.</em>
 <label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
 <label class="switch" id="holdRow">Pulsar para hablar<select id="hold"><option value="0">Desactivado</option><option value="7">F7</option><option value="8">F8</option><option value="9">F9</option><option value="10">F10</option></select></label>
 <label class="switch" id="muteRow"><span>Atajo global para silenciar<em id="keyHint">Ctrl+Shift+M si está disponible</em></span><input type="checkbox" id="muteKey" checked></label>
@@ -207,7 +207,7 @@ for(const id of prefs){
 }
 async function devices(request=false){
   try{
-    if(request){
+    if(request && $('live').hidden){
       const temp=await navigator.mediaDevices.getUserMedia({audio:true})
       temp.getTracks().forEach(t=>t.stop())
     }
@@ -220,14 +220,12 @@ async function devices(request=false){
       select.value=current
       if(select.selectedIndex<0)select.selectedIndex=0
     }
-    $('deviceError').textContent=''
+    $('deviceError').textContent=request?'Lista actualizada. Selecciona el dispositivo que quieras usar.':''
   }catch{$('deviceError').textContent='No se pudo acceder a los dispositivos. Revisa los permisos.'}
 }
 $('detect').onclick=()=>devices(true)
 $('settingsButton').onclick=()=>{
   $('clean').checked=$('filters').checked
-  $('clean').disabled=!$('live').hidden
-  for(const id of [...deviceFields,'detect'])$(id).disabled=!$('live').hidden
   if(!AudioContext.prototype.setSinkId || !HTMLMediaElement.prototype.setSinkId)$('outputDevice').disabled=true
   devices()
   $('settings').showModal()
@@ -235,6 +233,7 @@ $('settingsButton').onclick=()=>{
 $('clean').onchange=()=>{
   $('filters').checked=$('clean').checked
   $('filters').dispatchEvent(new Event('change'))
+  switchAudio('filters')
 }
 $('done').onclick=()=>$('settings').close()
 $('privacy').onclick=()=>$('info').showModal()
@@ -329,34 +328,88 @@ $('gate').oninput=()=>{
   $('gateValue').textContent=db===-70?'Apagado':db+' dB'
   gateNode?.port.postMessage(db===-70?0:10**(db/20))
 }
-async function prepareVoice(filter){
-  microphone=await navigator.mediaDevices.getUserMedia({audio:{
-    deviceId:$('inputDevice').value||undefined,sampleRate:48000,channelCount:1,echoCancellation:filter,noiseSuppression:filter,autoGainControl:false
-  }})
-  stream=microphone
-  $('gateControl').hidden=true
-  $('micState').title='Filtros desactivados'
-  if(!filter)return
-  const settings=microphone.getAudioTracks()[0].getSettings()
-  $('micState').title='Reducción de ruido: '+(settings.noiseSuppression?'activa':'sin confirmar')+' · Cancelación de eco: '+(settings.echoCancellation?'activa':'sin confirmar')
-  const url=URL.createObjectURL(new Blob(['('+installGate.toString()+')()'],{type:'text/javascript'}))
+let destination,sourceMic,loadedGate
+async function switchAudio(field){
+  if($('live').hidden)return
+  const room=ctx
+  const old=field==='outputDevice'?room.sinkId||'':field==='filters'?!$('clean').checked:activeInput
+  const controls=[...deviceFields,'detect','clean','done'].map($)
+  const disabled=controls.map(c=>c.disabled)
+  controls.forEach(c=>c.disabled=true)
+  $('deviceError').textContent='Aplicando cambios…'
   try{
-    await ctx.audioWorklet.addModule(url)
-    gateNode=new AudioWorkletNode(ctx,'voice-gate',{outputChannelCount:[1]})
-    const dest=ctx.createMediaStreamDestination()
-    dest.channelCount=1
-    const highpass=ctx.createBiquadFilter()
-    highpass.type='highpass'
-    highpass.frequency.value=80
-    ctx.createMediaStreamSource(microphone).connect(highpass).connect(gateNode).connect(dest)
-    stream=dest.stream
-    $('gate').oninput()
-    $('gateControl').hidden=false
+    if(field==='outputDevice'){
+      const sink=$('outputDevice').value
+      await room.setSinkId(sink)
+      for(const p of peers.values())if(!p.gain)await p.audio.setSinkId(sink)
+    }else await prepareVoice($('clean').checked)
+    $('deviceError').textContent='Cambios aplicados.'
   }catch{
-    $('micState').title+=' · Filtro de pausas no disponible'
-  }finally{URL.revokeObjectURL(url)}
+    if(room!==ctx || $('live').hidden)return
+    if(field==='outputDevice'){
+      await Promise.allSettled([room.setSinkId(old),...Array.from(peers.values(),p=>p.audio.setSinkId(old))])
+    }
+    if(field==='filters')$('filters').checked=$('clean').checked=old
+    else $(field).value=old
+    saved[field]=old
+    localStorage.setItem('onda.'+field,String(old))
+    $('deviceError').textContent='No se pudo cambiar el audio. Revisa los permisos o prueba otro dispositivo.'
+  }finally{controls.forEach((c,i)=>c.disabled=disabled[i])}
+}
+for(const field of deviceFields)$(field).onchange=()=>switchAudio(field)
+let activeInput=''
+async function prepareVoice(filter){
+  const room=ctx,id=$('inputDevice').value
+  const next=await navigator.mediaDevices.getUserMedia({audio:{
+    deviceId:id?{exact:id}:undefined,sampleRate:48000,channelCount:1,echoCancellation:filter,noiseSuppression:filter,autoGainControl:false
+  }})
+  try{
+    if(room!==ctx || room.state==='closed')throw Error('closed')
+    if(!destination){
+      destination=room.createMediaStreamDestination()
+      destination.channelCount=1
+      stream=destination.stream
+    }
+    const source=room.createMediaStreamSource(next)
+    let gate=null,tail=source
+    if(filter){
+      try{
+        if(!loadedGate){
+          const url=URL.createObjectURL(new Blob(['('+installGate.toString()+')()'],{type:'text/javascript'}))
+          try{await room.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+          if(room!==ctx || room.state==='closed')throw Error('closed')
+          loadedGate=true
+        }
+        gate=new AudioWorkletNode(room,'voice-gate',{outputChannelCount:[1]})
+        const highpass=room.createBiquadFilter()
+        highpass.type='highpass'
+        highpass.frequency.value=80
+        tail=source.connect(highpass).connect(gate)
+      }catch{gate=null}
+    }
+    if(room!==ctx || room.state==='closed')throw Error('closed')
+    next.getAudioTracks()[0].enabled=stream.getAudioTracks()[0].enabled
+    tail.connect(destination)
+    sourceMic?.disconnect()
+    gateNode?.disconnect()
+    microphone?.getTracks().forEach(t=>t.stop())
+    sourceMic=source
+    microphone=next
+    activeInput=id
+    gateNode=gate
+    $('gateControl').hidden=!gate
+    $('gate').oninput()
+    const opts=next.getAudioTracks()[0].getSettings()
+    $('micState').title=filter?'Ruido: '+(opts.noiseSuppression?'activo':'sin confirmar')+' · Eco: '+(opts.echoCancellation?'activo':'sin confirmar'):'Filtros desactivados'
+  }catch(err){
+    next.getTracks().forEach(t=>t.stop())
+    throw err
+  }
 }
 function releaseVoice(){
+  sourceMic?.disconnect()
+  sourceMic=destination=null
+  loadedGate=false
   gateNode?.disconnect()
   gateNode=null
   for(const t of new Set([...(stream?.getTracks()||[]),...(microphone?.getTracks()||[])]))t.stop()

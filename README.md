@@ -13,7 +13,7 @@ El chat de sala admite 1000 caracteres por mensaje. Los últimos 100 mensajes se
 
 ## Onda 1.1.0 · Voz y controles de escritorio
 
-En **Ajustes**, antes de entrar, pulsa **Detectar dispositivos** para autorizar el micrófono y elegir entrada y salida. Si cambia el dispositivo, sal y vuelve a entrar. El navegador puede limitar las salidas disponibles. Los ajustes se guardan en el perfil local de cada origen. Una invitación web con otro dominio tendrá preferencias independientes.
+En **Ajustes**, pulsa **Detectar dispositivos** para autorizar el micrófono y elegir entrada y salida. Puedes cambiar el dispositivo y los filtros durante una llamada sin salir. El navegador puede limitar las salidas disponibles. Los ajustes se guardan en el perfil local de cada origen. Una invitación web con otro dominio tendrá preferencias independientes.
 
 - El aro verde indica actividad de audio, incluida cualquier señal ambiental que supere el umbral.
 - Puedes desactivar los sonidos de entrada y salida en Ajustes.
