@@ -113,6 +113,7 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       peer.meter.getFloatTimeDomainData(samples)
       return peer.frames>=5 && samples.some(n=>Math.abs(n)>0.001)
     },null,{timeout:15000})
+    await b.waitForSelector('#people .speaking:has(.remoteMute)')
     console.log('OK retransmisión en ambas direcciones')
     await a.click(remote)
     await a.waitForFunction(()=>[...peers.values()][0].gain.gain.value===0 && stream.getAudioTracks()[0].enabled)

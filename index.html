@@ -122,6 +122,9 @@ aside:has(#people:not([hidden])) .identity{display:none}
 #gateControl{display:block;margin-top:10px;font-size:12px;color:var(--dim)}
 #gateValue{float:right;color:var(--mint)}
 #gate{display:block;width:100%;margin:5px 0 0}
+
+#people .speaking:before{box-shadow:0 0 0 2px #62edcc,0 0 14px #62edcc66}
+#people .speaking b:before{content:"";display:inline-block;background:#62edcc;width:7px;height:7px;border-radius:50%;margin-right:6px}
 </style>
 <header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA</header>
 <main><aside>
@@ -174,6 +177,17 @@ $('nick').oninput=()=>{
 }
 if(owner)$('nick').value=localStorage.getItem('alias')||''
 $('nick').oninput()
+function activity(el,samples){
+  const rms=Math.sqrt(samples.reduce((v,x)=>v+x*x,0)/samples.length)
+  if(rms>.009)el.lastVoice=performance.now()
+  el.classList.toggle('speaking',performance.now()-(el.lastVoice??-1000)<250)
+  return rms
+}
+function watchVoice(peer,node){
+  peer.analyser=ctx.createAnalyser()
+  node.connect(peer.analyser)
+  peer.samples=new Float32Array(peer.analyser.fftSize)
+}
 let monitor
 function busy(active){
   clearInterval(monitor)
@@ -192,7 +206,12 @@ function busy(active){
       const enabled=stream.getAudioTracks()[0].enabled
       $('micState').textContent=enabled?'Micrófono':'Silenciado'
       analyser.getFloatTimeDomainData(samples)
-      $('level').value=enabled?Math.sqrt(samples.reduce((v,x)=>v+x*x,0)/samples.length)*6:0
+      if(!enabled)samples.fill(0)
+      $('level').value=activity($('people').firstChild,samples)*6
+      for(const p of peers.values())if(p.analyser){
+        p.analyser.getFloatTimeDomainData(p.samples)
+        activity(p.el,p.samples)
+      }
     },100)
   }
   $('modes').hidden=active||!owner
@@ -277,6 +296,7 @@ function relay(id,notify=true){
   p.audio.srcObject=null
   p.gain=ctx.createGain()
   p.gain.connect(ctx.destination)
+  watchVoice(p,p.gain)
   p.volume.oninput=()=>p.gain.gain.value=p.audio.muted?0:p.volume.value/100
   p.volume.oninput()
   p.el.children[1].textContent='Vía servidor'
@@ -399,6 +419,7 @@ function add(id,name,color,muted=false){
   state()
   pc.ontrack=e=>{
     audio.srcObject=e.streams[0]
+    watchVoice(peers.get(id),ctx.createMediaStreamSource(e.streams[0]))
     audio.play().catch(()=>{
       const play=document.createElement('button')
       play.textContent='Escuchar'
