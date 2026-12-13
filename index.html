@@ -5,7 +5,7 @@
 header,main,.row,.switch,footer,#share,.brand,button,.identity,.hero{display:flex;align-items:center;gap:12px}
 header{background:#0c111a;app-region:drag;-webkit-app-region:drag;padding:0 18px;border-bottom:1px solid #202a37;letter-spacing:3px;font-size:12px;font-weight:800}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-header svg{color:var(--mint);width:25px;height:28px;stroke-width:4}
+header>svg{color:var(--mint);width:25px;height:28px;stroke-width:4}
 main{align-items:stretch;min-height:0;gap:0}aside{display:flex;flex-direction:column;width:218px;background:#101621;padding:30px 14px 16px;border-right:1px solid var(--line)}
 small{font-size:11px;letter-spacing:1.5px;font-weight:700;color:var(--dim)}aside small{margin:0 12px 12px}button,input{font:inherit;color:inherit;accent-color:var(--mint)}
 button{border:0;cursor:pointer;border-radius:8px;background:#263345;padding:12px 18px;font-weight:600;justify-content:center}button:hover{filter:brightness(1.15)}button:disabled{cursor:default;opacity:.55}
@@ -122,8 +122,42 @@ aside:has(#people:not([hidden])) .identity{display:none}
 #gateControl{display:block;margin-top:10px;font-size:12px;color:var(--dim)}
 #gateValue{float:right;color:var(--mint)}
 #gate{display:block;width:100%;margin:5px 0 0}
+
+#people .speaking:before{box-shadow:0 0 0 2px #62edcc,0 0 14px #62edcc66}
+#people .speaking b:before{content:"";display:inline-block;background:#62edcc;width:7px;height:7px;border-radius:50%;margin-right:6px}
+
+#settingsButton{-webkit-app-region:no-drag;margin-left:auto;margin-right:135px;background:transparent;color:#c7d7e7;padding:5px 10px;gap:7px;font-size:13px}
+#settingsButton:hover{background:#233449}
+#settings{width:430px;max-height:88vh;overflow:auto;scrollbar-width:thin;color-scheme:dark}
+#settings h2{margin:0;font-size:21px}
+#settings select{background:#101824;border:1px solid #3a4c61;border-radius:7px;padding:8px;color:white;max-width:56%;font:inherit}
+#settings .switch{justify-content:space-between;padding:11px 0}
+#settings footer button{color:#09261f;background:var(--mint)}
+@media(max-width:710px){#settingsButton{margin-right:0}}
+#keyActions div{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#bdcbdc;font-size:12px;margin-top:5px}
+kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #364960;padding:2px 5px;border-radius:5px}
+#keyPanel .switch{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+#keyPanel button{padding:6px 9px;font-size:12px;color:#baf7e9}
+#keyPanel button.recording{outline:2px solid var(--mint)}
+#keyPanel #resetKeys{background:transparent;padding-left:0}
+#keyHint{min-height:18px}
 </style>
-<header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA</header>
+<header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA<button id="settingsButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.7 1.6.7 2.4-1.5 2.8 2.8-1.5 2.4.6 1.4 2.5.5v3l-2.6.6-.7 1.5 1.4 2.3-2.8 2.8-2.4-1.5-1.4.6L14 23h-4l-.6-2.7-1.5-.6-2.4 1.5-2.8-2.8 1.5-2.4-.6-1.5L1 14v-3l2.6-.6.6-1.5-1.5-2.4 2.8-2.8 2.4 1.5 1.5-.6Z"/><circle cx="12" cy="12.5" r="3.8"/></svg>Ajustes</button></header>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">Ajustes de voz</h2>
+<label class="switch">Micrófono<select id="inputDevice"><option value="">Predeterminado</option></select></label>
+<label class="switch">Salida de audio<select id="outputDevice"><option value="">Predeterminada</option></select></label>
+<button id="detect">Detectar dispositivos</button><em id="deviceError" role="status"></em>
+<label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
+<em id="deviceNote">Los cambios se aplican en directo. Detectar solicita acceso al micrófono.</em>
+<label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
+<div id="keyPanel" hidden>
+<div class="switch" id="holdRow"><span>Pulsar para hablar</span><button id="recordHold" aria-label="Asignar tecla para hablar"></button><input type="checkbox" id="holdEnabled" aria-label="Usar pulsar para hablar"><input hidden id="hold" value=""></div>
+<div class="switch" id="muteRow"><span>Silenciar micrófono</span><button id="recordMute" aria-label="Asignar tecla para silenciar"></button><input type="checkbox" id="muteKey" aria-label="Usar atajo de silencio" checked></div>
+<em id="keyHint" role="status"></em>
+<button id="resetKeys">Restablecer atajos</button></div>
+<label class="switch" id="trayRow">Minimizar a la bandeja<input type="checkbox" id="trayMode" checked></label>
+<footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
 <div id="roomHeader" class="roomHeading" hidden><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
 <div id="share"><button id="copy" disabled title="Copiar enlace de invitación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span id="copyLabel" aria-live="polite">Copiar enlace</span></button></div>
@@ -134,7 +168,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
 <button id="joinMode"><svg viewBox="0 0 24 24"><path d="M13 4h7v16h-7M3 12h12m-5-5 5 5-5 5"/></svg>Unirme</button>
 </div>
 <div id="people" hidden aria-label="Participantes"></div>
-<div hidden id="monitor"><em id="micState">Micrófono</em><meter id="level" max="1" value="0" aria-label="Nivel de micrófono"></meter>
+<div hidden id="monitor"><em id="micState">Micrófono</em><div id="keyActions"><div id="holdAction" hidden>Mantén para hablar <kbd></kbd></div><div id="muteAction" hidden><span>Silenciar</span><kbd></kbd></div></div><meter id="level" max="1" value="0" aria-label="Nivel de micrófono"></meter>
 <label id="gateControl" hidden>Filtro de pausas <output id="gateValue">−48 dB</output>
 <input type="range" id="gate" min="-70" max="-25" value="-48" title="A la derecha se filtran sonidos más fuertes. Al mínimo se desactiva."></label></div>
 <button id="leave" hidden>Salir</button><button id="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></svg>Privacidad</button>
@@ -161,6 +195,55 @@ aside:has(#people:not([hidden])) .identity{display:none}
 const $=id=>document.getElementById(id)
 const token=location.hash.slice(1), owner=token.startsWith('admin-')
 const peers=new Map()
+const deviceFields=['inputDevice','outputDevice']
+const prefs=['filters','gate','online','chimes',...deviceFields]
+if(window.onda)prefs.push('muteKey','trayMode')
+const saved={}
+for(const id of prefs){
+  const field=$(id)
+  const key='onda.'+id
+  const stored=localStorage.getItem(key)
+  if(stored!==null){
+    if(deviceFields.includes(id))saved[id]=stored
+    else if(field.type==='checkbox')field.checked=stored==='true'
+    else field.value=stored
+  }
+  field.addEventListener('change',()=>{
+    saved[id]=field.type==='checkbox'?String(field.checked):field.value
+    localStorage.setItem(key,saved[id])
+  })
+}
+async function devices(request=false){
+  try{
+    if(request && $('live').hidden){
+      const temp=await navigator.mediaDevices.getUserMedia({audio:true})
+      temp.getTracks().forEach(t=>t.stop())
+    }
+    const list=await navigator.mediaDevices.enumerateDevices()
+    for(const [i,id] of deviceFields.entries()){
+      const select=$(id),current=saved[id]??select.value
+      select.length=1
+      for(const d of list)if(d.kind===(i?'audiooutput':'audioinput') && d.deviceId && d.deviceId!=='default')
+        select.add(new Option(d.label||'Dispositivo '+select.length,d.deviceId))
+      select.value=current
+      if(select.selectedIndex<0)select.selectedIndex=0
+    }
+    $('deviceError').textContent=request?'Lista actualizada. Selecciona el dispositivo que quieras usar.':''
+  }catch{$('deviceError').textContent='No se pudo acceder a los dispositivos. Revisa los permisos.'}
+}
+$('detect').onclick=()=>devices(true)
+$('settingsButton').onclick=()=>{
+  $('clean').checked=$('filters').checked
+  if(!AudioContext.prototype.setSinkId || !HTMLMediaElement.prototype.setSinkId)$('outputDevice').disabled=true
+  devices()
+  $('settings').showModal()
+}
+$('clean').onchange=()=>{
+  $('filters').checked=$('clean').checked
+  $('filters').dispatchEvent(new Event('change'))
+  switchAudio('filters')
+}
+$('done').onclick=()=>$('settings').close()
 $('privacy').onclick=()=>$('info').showModal()
 $('online').onchange=()=>$('hint').textContent=$('online').checked?'Genera un enlace privado de invitación.':'Solo para pruebas en este equipo.'
 for(let i=0;i<40;i++){
@@ -174,9 +257,21 @@ $('nick').oninput=()=>{
 }
 if(owner)$('nick').value=localStorage.getItem('alias')||''
 $('nick').oninput()
+function activity(el,samples){
+  const rms=Math.sqrt(samples.reduce((v,x)=>v+x*x,0)/samples.length)
+  if(rms>.009)el.lastVoice=performance.now()
+  el.classList.toggle('speaking',performance.now()-(el.lastVoice??-1000)<250)
+  return rms
+}
+function watchVoice(peer,node){
+  peer.analyser=ctx.createAnalyser()
+  node.connect(peer.analyser)
+  peer.samples=new Float32Array(peer.analyser.fftSize)
+}
 let monitor
 function busy(active){
   clearInterval(monitor)
+  registerMute(active)
   if(!active)tint(document.querySelector('.identity'),0)
   $('roomHeader').hidden=$('leave').hidden=!active
   $('people').hidden=!active
@@ -190,9 +285,15 @@ function busy(active){
       const sec=Math.floor((Date.now()-start)/1000)
       $('elapsed').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
       const enabled=stream.getAudioTracks()[0].enabled
-      $('micState').textContent=enabled?'Micrófono':'Silenciado'
+      $('micState').textContent=enabled?'Micrófono activo':locked?'Silenciado':'En espera'
+      $('muteAction').firstElementChild.textContent=locked?'Quitar silencio':'Silenciar'
       analyser.getFloatTimeDomainData(samples)
-      $('level').value=enabled?Math.sqrt(samples.reduce((v,x)=>v+x*x,0)/samples.length)*6:0
+      if(!enabled)samples.fill(0)
+      $('level').value=activity($('people').firstChild,samples)*6
+      for(const p of peers.values())if(p.analyser){
+        p.analyser.getFloatTimeDomainData(p.samples)
+        activity(p.el,p.samples)
+      }
     },100)
   }
   $('modes').hidden=active||!owner
@@ -235,34 +336,88 @@ $('gate').oninput=()=>{
   $('gateValue').textContent=db===-70?'Apagado':db+' dB'
   gateNode?.port.postMessage(db===-70?0:10**(db/20))
 }
-async function prepareVoice(filter){
-  microphone=await navigator.mediaDevices.getUserMedia({audio:{
-    sampleRate:48000,channelCount:1,echoCancellation:filter,noiseSuppression:filter,autoGainControl:false
-  }})
-  stream=microphone
-  $('gateControl').hidden=true
-  $('micState').title='Filtros desactivados'
-  if(!filter)return
-  const settings=microphone.getAudioTracks()[0].getSettings()
-  $('micState').title='Reducción de ruido: '+(settings.noiseSuppression?'activa':'sin confirmar')+' · Cancelación de eco: '+(settings.echoCancellation?'activa':'sin confirmar')
-  const url=URL.createObjectURL(new Blob(['('+installGate.toString()+')()'],{type:'text/javascript'}))
+let destination,sourceMic,loadedGate
+async function switchAudio(field){
+  if($('live').hidden)return
+  const room=ctx
+  const old=field==='outputDevice'?room.sinkId||'':field==='filters'?!$('clean').checked:activeInput
+  const controls=[...deviceFields,'detect','clean','done'].map($)
+  const disabled=controls.map(c=>c.disabled)
+  controls.forEach(c=>c.disabled=true)
+  $('deviceError').textContent='Aplicando cambios…'
   try{
-    await ctx.audioWorklet.addModule(url)
-    gateNode=new AudioWorkletNode(ctx,'voice-gate',{outputChannelCount:[1]})
-    const dest=ctx.createMediaStreamDestination()
-    dest.channelCount=1
-    const highpass=ctx.createBiquadFilter()
-    highpass.type='highpass'
-    highpass.frequency.value=80
-    ctx.createMediaStreamSource(microphone).connect(highpass).connect(gateNode).connect(dest)
-    stream=dest.stream
-    $('gate').oninput()
-    $('gateControl').hidden=false
+    if(field==='outputDevice'){
+      const sink=$('outputDevice').value
+      await room.setSinkId(sink)
+      for(const p of peers.values())if(!p.gain)await p.audio.setSinkId(sink)
+    }else await prepareVoice($('clean').checked)
+    $('deviceError').textContent='Cambios aplicados.'
   }catch{
-    $('micState').title+=' · Filtro de pausas no disponible'
-  }finally{URL.revokeObjectURL(url)}
+    if(room!==ctx || $('live').hidden)return
+    if(field==='outputDevice'){
+      await Promise.allSettled([room.setSinkId(old),...Array.from(peers.values(),p=>p.audio.setSinkId(old))])
+    }
+    if(field==='filters')$('filters').checked=$('clean').checked=old
+    else $(field).value=old
+    saved[field]=old
+    localStorage.setItem('onda.'+field,String(old))
+    $('deviceError').textContent='No se pudo cambiar el audio. Revisa los permisos o prueba otro dispositivo.'
+  }finally{controls.forEach((c,i)=>c.disabled=disabled[i])}
+}
+for(const field of deviceFields)$(field).onchange=()=>switchAudio(field)
+let activeInput=''
+async function prepareVoice(filter){
+  const room=ctx,id=$('inputDevice').value
+  const next=await navigator.mediaDevices.getUserMedia({audio:{
+    deviceId:id?{exact:id}:undefined,sampleRate:48000,channelCount:1,echoCancellation:filter,noiseSuppression:filter,autoGainControl:false
+  }})
+  try{
+    if(room!==ctx || room.state==='closed')throw Error('closed')
+    if(!destination){
+      destination=room.createMediaStreamDestination()
+      destination.channelCount=1
+      stream=destination.stream
+    }
+    const source=room.createMediaStreamSource(next)
+    let gate=null,tail=source
+    if(filter){
+      try{
+        if(!loadedGate){
+          const url=URL.createObjectURL(new Blob(['('+installGate.toString()+')()'],{type:'text/javascript'}))
+          try{await room.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+          if(room!==ctx || room.state==='closed')throw Error('closed')
+          loadedGate=true
+        }
+        gate=new AudioWorkletNode(room,'voice-gate',{outputChannelCount:[1]})
+        const highpass=room.createBiquadFilter()
+        highpass.type='highpass'
+        highpass.frequency.value=80
+        tail=source.connect(highpass).connect(gate)
+      }catch{gate=null}
+    }
+    if(room!==ctx || room.state==='closed')throw Error('closed')
+    next.getAudioTracks()[0].enabled=stream.getAudioTracks()[0].enabled
+    tail.connect(destination)
+    sourceMic?.disconnect()
+    gateNode?.disconnect()
+    microphone?.getTracks().forEach(t=>t.stop())
+    sourceMic=source
+    microphone=next
+    activeInput=id
+    gateNode=gate
+    $('gateControl').hidden=!gate
+    $('gate').oninput()
+    const opts=next.getAudioTracks()[0].getSettings()
+    $('micState').title=filter?'Ruido: '+(opts.noiseSuppression?'activo':'sin confirmar')+' · Eco: '+(opts.echoCancellation?'activo':'sin confirmar'):'Filtros desactivados'
+  }catch(err){
+    next.getTracks().forEach(t=>t.stop())
+    throw err
+  }
 }
 function releaseVoice(){
+  sourceMic?.disconnect()
+  sourceMic=destination=null
+  loadedGate=false
   gateNode?.disconnect()
   gateNode=null
   for(const t of new Set([...(stream?.getTracks()||[]),...(microphone?.getTracks()||[])]))t.stop()
@@ -277,6 +432,7 @@ function relay(id,notify=true){
   p.audio.srcObject=null
   p.gain=ctx.createGain()
   p.gain.connect(ctx.destination)
+  watchVoice(p,p.gain)
   p.volume.oninput=()=>p.gain.gain.value=p.audio.muted?0:p.volume.value/100
   p.volume.oninput()
   p.el.children[1].textContent='Vía servidor'
@@ -334,6 +490,133 @@ const palette=['#62edcc','#c4a4ff','#ffbd79','#79caff','#ff99bd','#c6e782']
 function tint(el,color){
   el.style.setProperty('--person',palette[color]||palette[0])
 }
+$('trayRow').hidden=!window.onda
+$('trayMode').onchange=()=>window.onda?.tray($('trayMode').checked)
+$('muteRow').hidden=!window.onda
+window.onda?.onMute(()=>$('mute')?.click())
+async function registerMute(active){
+  if(!window.onda)return
+  const enabled=active && $('muteKey').checked
+  const shortcut=await window.onda.muteKey(enabled && !recording,muteCombo,false,talkCombo)
+  if(recording)return
+  activeMute=shortcut||''
+  showKeys()
+  if(enabled && !shortcut)$('keyHint').textContent='Atajo ocupado. Elige otra combinación.'
+  $('muteAction').hidden=!shortcut
+  $('muteAction').lastElementChild.textContent=shortcut
+  if(enabled && !shortcut)$('status').textContent='Atajos ocupados. Usa el botón del micrófono.'
+
+}
+$('muteKey').onchange=()=>registerMute(!$('live').hidden)
+let recording=null,activeMute=''
+const legacy=localStorage.getItem('onda.hold')
+let talkCombo=localStorage.getItem('onda.talkCombo')||(/^[789]$|^10$/.test(legacy)?'F'+legacy:'F8')
+let muteCombo=localStorage.getItem('onda.muteCombo')||''
+$('holdEnabled').checked=!!legacy && legacy!=='0'
+$('hold').value=$('holdEnabled').checked?talkCombo:''
+$('keyPanel').hidden=!window.onda
+const hint='Pulsa el atajo para cambiarlo. Esc cancela la captura.'
+function showKeys(){
+  $('recordHold').textContent=talkCombo
+  $('recordMute').textContent=muteCombo||activeMute||'Automático'
+  $('keyHint').textContent=hint
+}
+showKeys()
+function syncKeys(){
+  $('hold').value=$('holdEnabled').checked?talkCombo:''
+  localStorage.setItem('onda.hold',$('hold').value||'0')
+  localStorage.setItem('onda.talkCombo',talkCombo)
+  localStorage.setItem('onda.muteCombo',muteCombo)
+  $('hold').onchange()
+  showKeys()
+  registerMute(!$('live').hidden)
+}
+$('holdEnabled').onchange=syncKeys
+function cancelRecord(){
+  if(!recording)return
+  recording.classList.remove('recording')
+  recording=null
+  syncKeys()
+}
+for(const id of ['recordHold','recordMute']){
+  const btn=$(id)
+  btn.onclick=()=>{
+    if(recording)cancelRecord()
+    recording=btn
+    btn.focus()
+    btn.classList.add('recording')
+    btn.textContent='Pulsa una tecla…'
+    $('keyHint').textContent='Puedes combinar Ctrl, Alt y Shift. Esc para cancelar.'
+    window.onda.hold(0)
+    holdState(false)
+    window.onda.muteKey(false)
+  }
+  btn.onblur=()=>{if(recording===btn)cancelRecord()}
+}
+$('settings').addEventListener('close',cancelRecord)
+window.addEventListener('blur',cancelRecord)
+$('resetKeys').onclick=()=>{
+  talkCombo='F8';muteCombo=''
+  $('holdEnabled').checked=false
+  $('muteKey').checked=true
+  localStorage.setItem('onda.muteKey','true')
+  syncKeys()
+}
+window.addEventListener('keydown',async e=>{
+  if(!recording)return
+  e.preventDefault()
+  e.stopPropagation()
+  if(e.key==='Escape')return cancelRecord()
+  if(e.repeat || ['Alt','Control','Shift','Meta'].includes(e.key))return
+  const key=e.code.replace(/^(Key|Digit|Arrow)/,'')
+  if(e.metaKey || !/^([A-Z0-9]|F[1-9]|F1[0-9]|F2[0-4]|Space|Up|Down|Left|Right|Home|End|Insert|Delete|PageUp|PageDown)$/.test(key)){
+    $('keyHint').textContent='Usa una letra, número, tecla F, espacio o flecha.'
+    return
+  }
+  const combo=[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',key].filter(Boolean).join('+')
+  const target=recording,talk=target.id==='recordHold'
+  if(combo===(talk?(muteCombo||activeMute||'Ctrl+Shift+M'):talkCombo)){
+    $('keyHint').textContent='Ese atajo ya está asignado a la otra acción.'
+    return
+  }
+  if(!talk){
+    const available=await window.onda.muteKey(true,combo,true)
+    if(recording!==target)return
+    if(!available){$('keyHint').textContent='Atajo ocupado. Prueba otro.';return}
+    muteCombo=combo
+    $('muteKey').checked=true
+    localStorage.setItem('onda.muteKey','true')
+  }else{
+    talkCombo=combo
+    $('holdEnabled').checked=true
+  }
+  cancelRecord()
+  target.blur()
+},true)
+let locked=false,pressed=false,expiry
+$('holdRow').hidden=!window.onda
+function applyMic(){
+  if(!stream || $('live').hidden)return
+  const muted=locked || (!!$('hold').value && !pressed)
+  if(stream.getAudioTracks()[0].enabled===muted){
+    stream.getAudioTracks()[0].enabled=!muted
+    microphone.getAudioTracks()[0].enabled=!muted
+    if(socket.readyState===1)send({muted})
+  }
+}
+function holdState(down){
+  clearTimeout(expiry)
+  pressed=down
+  applyMic()
+  if(down)expiry=setTimeout(()=>holdState(false),400)
+}
+window.onda?.onHeld(down=>holdState(!recording && down))
+$('hold').onchange=()=>{
+  $('holdAction').hidden=!$('hold').value
+  $('holdAction').lastElementChild.textContent=$('hold').value
+  holdState(false)
+  if(!$('live').hidden)window.onda?.hold($('hold').value)
+}
 function micButton(el,name,change){
   const button=document.createElement('button')
   button.className='mic'
@@ -352,9 +635,8 @@ function micButton(el,name,change){
     const muted=button.getAttribute('aria-pressed')!=='true'
     if(change)change(muted)
     else {
-      stream.getAudioTracks()[0].enabled=!muted
-      microphone.getAudioTracks()[0].enabled=!muted
-      if(socket.readyState===1)send({muted})
+      locked=muted
+      applyMic()
     }
     render(muted)
   }
@@ -397,8 +679,14 @@ function add(id,name,color,muted=false){
     },3000)
   }
   state()
-  pc.ontrack=e=>{
+  pc.ontrack=async e=>{
+    if(ctx.sinkId){
+      try{await audio.setSinkId(ctx.sinkId)}
+      catch{$('status').textContent='No se pudo usar la salida elegida. Revisa los ajustes.';return}
+    }
+    if(!peers.has(id) || peers.get(id).gain)return
     audio.srcObject=e.streams[0]
+    watchVoice(peers.get(id),ctx.createMediaStreamSource(e.streams[0]))
     audio.play().catch(()=>{
       const play=document.createElement('button')
       play.textContent='Escuchar'
@@ -452,6 +740,19 @@ $('compose').onsubmit=e=>{
   input.focus()
   $('messages').scrollTop=$('messages').scrollHeight
 }
+function chime(joined){
+  if(!$('chimes').checked || ctx.state!=='running')return
+  const now=ctx.currentTime
+  for(const [i,f] of (joined?[520,780]:[660,440]).entries()){
+    const at=now+i*.095,tone=ctx.createOscillator(),level=ctx.createGain()
+    tone.frequency.value=f
+    level.gain.setValueAtTime(0,at)
+    level.gain.linearRampToValueAtTime(.045,at+.012)
+    level.gain.exponentialRampToValueAtTime(.0001,at+.15)
+    tone.connect(level).connect(ctx.destination)
+    tone.start(at);tone.stop(at+.16)
+  }
+}
 async function receive(m){
   if(m.chat)return showChat(m.chat)
   if(m.error)$('status').textContent=m.error
@@ -465,10 +766,12 @@ async function receive(m){
     const self=row($('nick').value,m.color)
     self.lastChild.textContent='Tú'
     micButton(self)
+    locked=false
+    $('hold').onchange()
     for(const p of m.peers) await describe(add(p.id,p.name,p.color,p.muted),p.id)
   }
-  if(m.add)add(m.add,m.name,m.color)
-  if(m.remove)remove(m.remove)
+  if(m.add){add(m.add,m.name,m.color);chime(true)}
+  if(m.remove){remove(m.remove);chime(false)}
   $('count').textContent=(peers.size+1)+' / 6 EN SALA'
   if(m.from && peers.has(m.from)){
     const p=peers.get(m.from)
@@ -503,12 +806,19 @@ $('setup').onsubmit=async e=>{
   try{
     ctx=new AudioContext({sampleRate:48000})
     await ctx.resume()
+    if(saved.inputDevice || saved.outputDevice)await devices()
+    if($('outputDevice').value){
+      try{await ctx.setSinkId($('outputDevice').value)}
+      catch{throw new Error('output')}
+    }
     await prepareVoice(filter)
     socket=new WebSocket(endpoint.replace(/^http/,'ws'))
     socket.onopen=()=>send({token:credential,name:$('nick').value,title:$('room').value,online:$('online').checked})
     let queue=Promise.resolve()
     socket.onmessage=e=>queue=queue.then(()=>receive(JSON.parse(e.data))).catch(()=> $('status').textContent='Error de audio. Vuelve a entrar.')
     socket.onclose=e=>{
+      window.onda?.hold(0)
+      clearTimeout(expiry)
       releaseVoice()
       for(const id of peers.keys())remove(id)
       capture?.disconnect();capture=null
@@ -518,7 +828,7 @@ $('setup').onsubmit=async e=>{
       $('setup').hidden=false;$('modes').inert=false;$('start').disabled=false;$('people').replaceChildren()
       $('link').hidden=true;$('link').value='';$('copy').disabled=true
     }
-  }catch{releaseVoice();$('status').textContent='Revisa el micrófono y los permisos del navegador.';$('modes').inert=false;$('start').disabled=false}
+  }catch(err){releaseVoice();$('status').textContent=err.message==='output'?'Selecciona otra salida de audio en Ajustes.':'Revisa el micrófono y los permisos del navegador.';$('modes').inert=false;$('start').disabled=false}
 }
 $('copy').onclick=async()=>{
   const link=$('link').value
@@ -539,5 +849,9 @@ $('copy').onclick=async()=>{
   setTimeout(()=>$('copyLabel').textContent='Copiar enlace',1600)
 }
 $('leave').onclick=()=>socket.close()
+$('online').onchange()
+$('trayMode').onchange()
+$('gate').oninput()
+if(saved.inputDevice || saved.outputDevice)devices()
 window.onpagehide=()=>socket?.close()
 </script></html>
