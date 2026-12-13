@@ -134,6 +134,8 @@ aside:has(#people:not([hidden])) .identity{display:none}
 #settings .switch{justify-content:space-between;padding:11px 0}
 #settings footer button{color:#09261f;background:var(--mint)}
 @media(max-width:710px){#settingsButton{margin-right:0}}
+#keyActions div{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#bdcbdc;font-size:12px;margin-top:5px}
+kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #364960;padding:2px 5px;border-radius:5px}
 </style>
 <header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA<button id="settingsButton"><svg viewBox="0 0 24 24"><path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>Ajustes</button></header>
 <dialog id="settings" aria-labelledby="settingsTitle">
@@ -158,7 +160,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
 <button id="joinMode"><svg viewBox="0 0 24 24"><path d="M13 4h7v16h-7M3 12h12m-5-5 5 5-5 5"/></svg>Unirme</button>
 </div>
 <div id="people" hidden aria-label="Participantes"></div>
-<div hidden id="monitor"><em id="micState">Micrófono</em><meter id="level" max="1" value="0" aria-label="Nivel de micrófono"></meter>
+<div hidden id="monitor"><em id="micState">Micrófono</em><div id="keyActions"><div id="holdAction" hidden>Mantén para hablar <kbd></kbd></div><div id="muteAction" hidden><span>Silenciar</span><kbd></kbd></div></div><meter id="level" max="1" value="0" aria-label="Nivel de micrófono"></meter>
 <label id="gateControl" hidden>Filtro de pausas <output id="gateValue">−48 dB</output>
 <input type="range" id="gate" min="-70" max="-25" value="-48" title="A la derecha se filtran sonidos más fuertes. Al mínimo se desactiva."></label></div>
 <button id="leave" hidden>Salir</button><button id="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></svg>Privacidad</button>
@@ -276,8 +278,8 @@ function busy(active){
       const sec=Math.floor((Date.now()-start)/1000)
       $('elapsed').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
       const enabled=stream.getAudioTracks()[0].enabled
-      $('micState').textContent=enabled?'Micrófono':locked?'Silenciado':'Mantén F'+$('hold').value+' para hablar'
-      if($('micState').dataset.key)$('micState').textContent+=' · '+$('micState').dataset.key
+      $('micState').textContent=enabled?'Micrófono activo':locked?'Silenciado':'En espera'
+      $('muteAction').firstElementChild.textContent=locked?'Quitar silencio':'Silenciar'
       analyser.getFloatTimeDomainData(samples)
       if(!enabled)samples.fill(0)
       $('level').value=activity($('people').firstChild,samples)*6
@@ -436,7 +438,8 @@ async function registerMute(active){
   const enabled=active && $('muteKey').checked
   const shortcut=await window.onda.muteKey(enabled)
   $('keyHint').textContent=shortcut||'Ctrl+Shift+M si está disponible'
-  $('micState').dataset.key=shortcut||''
+  $('muteAction').hidden=!shortcut
+  $('muteAction').lastElementChild.textContent=shortcut
   if(enabled && !shortcut)$('status').textContent='Atajos ocupados. Usa el botón del micrófono.'
 
 }
@@ -460,6 +463,8 @@ function holdState(down){
 }
 window.onda?.onHeld(holdState)
 $('hold').onchange=()=>{
+  $('holdAction').hidden=!Number($('hold').value)
+  $('holdAction').lastElementChild.textContent='F'+$('hold').value
   holdState(false)
   if(!$('live').hidden)window.onda?.hold(Number($('hold').value))
 }
