@@ -186,6 +186,23 @@ const $=id=>document.getElementById(id)
 const token=location.hash.slice(1), owner=token.startsWith('admin-')
 const peers=new Map()
 const deviceFields=['inputDevice','outputDevice']
+const prefs=['filters','gate','online','chimes',...deviceFields]
+if(window.onda)prefs.push('hold','muteKey','trayMode')
+const saved={}
+for(const id of prefs){
+  const field=$(id)
+  const key='onda.'+id
+  const stored=localStorage.getItem(key)
+  if(stored!==null){
+    if(deviceFields.includes(id))saved[id]=stored
+    else if(field.type==='checkbox')field.checked=stored==='true'
+    else field.value=stored
+  }
+  field.addEventListener('change',()=>{
+    saved[id]=field.type==='checkbox'?String(field.checked):field.value
+    localStorage.setItem(key,saved[id])
+  })
+}
 async function devices(request=false){
   try{
     if(request){
@@ -194,7 +211,7 @@ async function devices(request=false){
     }
     const list=await navigator.mediaDevices.enumerateDevices()
     for(const [i,id] of deviceFields.entries()){
-      const select=$(id),current=select.value
+      const select=$(id),current=saved[id]??select.value
       select.length=1
       for(const d of list)if(d.kind===(i?'audiooutput':'audioinput') && d.deviceId && d.deviceId!=='default')
         select.add(new Option(d.label||'Dispositivo '+select.length,d.deviceId))
@@ -213,7 +230,10 @@ $('settingsButton').onclick=()=>{
   devices()
   $('settings').showModal()
 }
-$('clean').onchange=()=>$('filters').checked=$('clean').checked
+$('clean').onchange=()=>{
+  $('filters').checked=$('clean').checked
+  $('filters').dispatchEvent(new Event('change'))
+}
 $('done').onclick=()=>$('settings').close()
 $('privacy').onclick=()=>$('info').showModal()
 $('online').onchange=()=>$('hint').textContent=$('online').checked?'Genera un enlace privado de invitación.':'Solo para pruebas en este equipo.'
@@ -627,6 +647,7 @@ $('setup').onsubmit=async e=>{
   try{
     ctx=new AudioContext({sampleRate:48000})
     await ctx.resume()
+    if(saved.inputDevice || saved.outputDevice)await devices()
     if($('outputDevice').value){
       try{await ctx.setSinkId($('outputDevice').value)}
       catch{throw new Error('output')}
@@ -669,5 +690,9 @@ $('copy').onclick=async()=>{
   setTimeout(()=>$('copyLabel').textContent='Copiar enlace',1600)
 }
 $('leave').onclick=()=>socket.close()
+$('online').onchange()
+$('trayMode').onchange()
+$('gate').oninput()
+if(saved.inputDevice || saved.outputDevice)devices()
 window.onpagehide=()=>socket?.close()
 </script></html>

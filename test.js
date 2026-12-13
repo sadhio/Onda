@@ -27,6 +27,15 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
           if(await p.locator('article').evaluate(el=>el.scrollHeight>el.clientHeight))throw Error('Desborde '+width)
         }
       }
+      if(name==='Ana'){
+        await p.click('#settingsButton')
+        await p.uncheck('#chimes')
+        await p.reload()
+        if(await p.isChecked('#chimes'))throw Error('Ajustes no guardados')
+        await p.click('#settingsButton')
+        await p.check('#chimes')
+        await p.click('#done')
+      }
       await p.click('#settingsButton')
       await p.waitForSelector('#settings[open]')
       await p.click('#detect')
