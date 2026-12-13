@@ -125,8 +125,22 @@ aside:has(#people:not([hidden])) .identity{display:none}
 
 #people .speaking:before{box-shadow:0 0 0 2px #62edcc,0 0 14px #62edcc66}
 #people .speaking b:before{content:"";display:inline-block;background:#62edcc;width:7px;height:7px;border-radius:50%;margin-right:6px}
+
+#settingsButton{-webkit-app-region:no-drag;margin-left:auto;margin-right:135px;background:transparent;color:#c7d7e7;padding:5px 10px;gap:7px;font-size:13px}
+#settingsButton:hover{background:#233449}
+#settings{width:430px;max-height:88vh;overflow:auto;scrollbar-width:thin;color-scheme:dark}
+#settings h2{margin:0;font-size:21px}
+#settings select{background:#101824;border:1px solid #3a4c61;border-radius:7px;padding:8px;color:white;max-width:56%;font:inherit}
+#settings .switch{justify-content:space-between;padding:11px 0}
+#settings footer button{color:#09261f;background:var(--mint)}
+@media(max-width:710px){#settingsButton{margin-right:0}}
 </style>
-<header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA</header>
+<header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA<button id="settingsButton"><svg viewBox="0 0 24 24"><path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>Ajustes</button></header>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">Ajustes de voz</h2>
+<label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
+<em id="deviceNote">Los filtros se aplican al entrar a la sala.</em>
+<footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
 <div id="roomHeader" class="roomHeading" hidden><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
 <div id="share"><button id="copy" disabled title="Copiar enlace de invitación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span id="copyLabel" aria-live="polite">Copiar enlace</span></button></div>
@@ -164,6 +178,13 @@ aside:has(#people:not([hidden])) .identity{display:none}
 const $=id=>document.getElementById(id)
 const token=location.hash.slice(1), owner=token.startsWith('admin-')
 const peers=new Map()
+$('settingsButton').onclick=()=>{
+  $('clean').checked=$('filters').checked
+  $('clean').disabled=!$('live').hidden
+  $('settings').showModal()
+}
+$('clean').onchange=()=>$('filters').checked=$('clean').checked
+$('done').onclick=()=>$('settings').close()
 $('privacy').onclick=()=>$('info').showModal()
 $('online').onchange=()=>$('hint').textContent=$('online').checked?'Genera un enlace privado de invitación.':'Solo para pruebas en este equipo.'
 for(let i=0;i<40;i++){

@@ -27,6 +27,9 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
           if(await p.locator('article').evaluate(el=>el.scrollHeight>el.clientHeight))throw Error('Desborde '+width)
         }
       }
+      await p.click('#settingsButton')
+      await p.waitForSelector('#settings[open]')
+      await p.click('#done')
       await p.fill('#nick',name)
       if(name==='Ana')await p.uncheck('#online')
       await p.click('#start')
