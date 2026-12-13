@@ -145,7 +145,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
 <em id="deviceNote">Elige dispositivos y filtros antes de entrar a la sala. Detectar solicita permiso de micrófono.</em>
 <label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
 <label class="switch" id="holdRow">Pulsar para hablar<select id="hold"><option value="0">Desactivado</option><option value="7">F7</option><option value="8">F8</option><option value="9">F9</option><option value="10">F10</option></select></label>
-<label class="switch" id="muteRow">Silenciar con Ctrl + Shift + M<input type="checkbox" id="muteKey" checked></label>
+<label class="switch" id="muteRow"><span>Atajo global para silenciar<em id="keyHint">Ctrl+Shift+M si está disponible</em></span><input type="checkbox" id="muteKey" checked></label>
 <label class="switch" id="trayRow">Minimizar a la bandeja<input type="checkbox" id="trayMode" checked></label>
 <footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
@@ -277,6 +277,7 @@ function busy(active){
       $('elapsed').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
       const enabled=stream.getAudioTracks()[0].enabled
       $('micState').textContent=enabled?'Micrófono':locked?'Silenciado':'Mantén F'+$('hold').value+' para hablar'
+      if($('micState').dataset.key)$('micState').textContent+=' · '+$('micState').dataset.key
       analyser.getFloatTimeDomainData(samples)
       if(!enabled)samples.fill(0)
       $('level').value=activity($('people').firstChild,samples)*6
@@ -431,9 +432,13 @@ $('trayMode').onchange=()=>window.onda?.tray($('trayMode').checked)
 $('muteRow').hidden=!window.onda
 window.onda?.onMute(()=>$('mute')?.click())
 async function registerMute(active){
-  if(window.onda && !await window.onda.muteKey(active && $('muteKey').checked)){
-    $('status').textContent='Ctrl + Shift + M ya está ocupado. Usa el botón del micrófono.'
-  }
+  if(!window.onda)return
+  const enabled=active && $('muteKey').checked
+  const shortcut=await window.onda.muteKey(enabled)
+  $('keyHint').textContent=shortcut||'Ctrl+Shift+M si está disponible'
+  $('micState').dataset.key=shortcut||''
+  if(enabled && !shortcut)$('status').textContent='Atajos ocupados. Usa el botón del micrófono.'
+
 }
 $('muteKey').onchange=()=>registerMute(!$('live').hidden)
 let locked=false,pressed=false,expiry

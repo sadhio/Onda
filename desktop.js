@@ -40,16 +40,23 @@ else {
       return (await target.readText())===link
     })
     require('./hold')(win,ipcMain)
-    const muteKey='Control+Shift+M'
+    let muteKey='Control+Shift+M'
     function clearMute(){globalShortcut.unregister(muteKey)}
     win.webContents.on('did-start-loading',clearMute)
     app.on('will-quit',clearMute)
     ipcMain.handle('mute-key',(event,enable)=>{
       if(event.senderFrame!==win.webContents.mainFrame)return false
       clearMute()
-      return !enable || globalShortcut.register(muteKey,()=>win.webContents.send('toggle-mute'))
+      if(!enable)return ''
+      for(const key of ['Control+Shift+M','Control+Alt+M','Control+Shift+F11']){
+        if(globalShortcut.register(key,()=>win.webContents.send('toggle-mute'))){
+          muteKey=key
+          return key.replace('Control','Ctrl')
+        }
+      }
+      return ''
     })
-    if(!smoke){
+    if(!smoke || process.argv.includes('--test-controls')){
       const restore=()=>{win.show();win.restore();win.focus()}
       tray=new Tray(path.join(__dirname,'onda.ico'))
       tray.setToolTip('Onda · Voz y chat')
@@ -72,6 +79,7 @@ else {
     win.webContents.on('will-navigate',e=>e.preventDefault())
     await win.loadURL(local)
     if(!smoke)return win.show()
+    const controls=process.argv.includes('--test-controls')
     const ok=await win.webContents.executeJavaScript(`(async()=>{
       $('nick').value='Prueba'
       $('online').checked=${process.argv.includes('--test-invite')}
@@ -82,12 +90,33 @@ else {
           await $('copy').onclick()
           if($('copy').textContent!=='Copiado')return false
           if(await window.onda.copyInvite('invalid'))return false
-          $('leave').click()
+          if(${controls}){
+            $('hold').value='8'
+            $('hold').onchange()
+            if(stream.getAudioTracks()[0].enabled)return false
+          }else $('leave').click()
           return true
         }
       }
       return false
     })()`)
+    if(ok && controls){
+      if(!tray || tray.isDestroyed())return app.exit(5)
+      if(!globalShortcut.isRegistered(muteKey))return app.exit(3)
+      console.log(muteKey)
+      async function check(channel,value,condition){
+        win.webContents.send(channel,value)
+        await new Promise(r=>setTimeout(r,50))
+        if(!await win.webContents.executeJavaScript(condition))throw Error(channel)
+      }
+      await check('held',true,'stream.getAudioTracks()[0].enabled')
+      await check('held',false,'!stream.getAudioTracks()[0].enabled')
+      await check('toggle-mute',null,'locked')
+      await check('held',true,'!stream.getAudioTracks()[0].enabled')
+      await win.webContents.executeJavaScript("document.getElementById('leave').click()")
+      await new Promise(r=>setTimeout(r,250))
+      if(globalShortcut.isRegistered(muteKey))return app.exit(4)
+    }
     app.exit(ok?0:1)
   }).catch(err=>{console.error(err);app.exit(2)})
 }
