@@ -1,4 +1,4 @@
-const {app,BrowserWindow,session,ipcMain,clipboard}=require('electron')
+const {app,BrowserWindow,session,globalShortcut,ipcMain,clipboard}=require('electron')
 const path=require('node:path')
 const smoke=process.argv.includes('--smoke-test')
 if(smoke)app.setPath('userData',path.join(app.getPath('temp'),'OndaSmoke'))
@@ -40,6 +40,15 @@ else {
       return (await target.readText())===link
     })
     require('./hold')(win,ipcMain)
+    const muteKey='Control+Shift+M'
+    function clearMute(){globalShortcut.unregister(muteKey)}
+    win.webContents.on('did-start-loading',clearMute)
+    app.on('will-quit',clearMute)
+    ipcMain.handle('mute-key',(event,enable)=>{
+      if(event.senderFrame!==win.webContents.mainFrame)return false
+      clearMute()
+      return !enable || globalShortcut.register(muteKey,()=>win.webContents.send('toggle-mute'))
+    })
     win.removeMenu()
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     win.webContents.on('will-navigate',e=>e.preventDefault())
