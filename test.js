@@ -69,7 +69,13 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     console.log('Prueba de umbral',levels)
     if(levels[0]>.0001 || levels[1]<.09 || levels[2]>.0001)throw Error('Umbral')
     await a.click('#mute')
+    await a.evaluate(()=>{
+      window.tones=0
+      const create=ctx.createOscillator.bind(ctx)
+      ctx.createOscillator=()=>{window.tones++;return create()}
+    })
     const b=await join(await a.inputValue('#link'),'Luis')
+    await a.waitForFunction(()=>window.tones===2)
     await b.waitForSelector('.remoteMute')
     await a.click('#mute')
     await b.waitForSelector('.remoteMute',{state:'hidden'})

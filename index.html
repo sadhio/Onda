@@ -143,6 +143,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
 <button id="detect">Detectar dispositivos</button><em id="deviceError" role="status"></em>
 <label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
 <em id="deviceNote">Elige dispositivos y filtros antes de entrar a la sala. Detectar solicita permiso de micrófono.</em>
+<label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
 <footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
 <div id="roomHeader" class="roomHeading" hidden><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
@@ -525,6 +526,19 @@ $('compose').onsubmit=e=>{
   input.focus()
   $('messages').scrollTop=$('messages').scrollHeight
 }
+function chime(joined){
+  if(!$('chimes').checked || ctx.state!=='running')return
+  const now=ctx.currentTime
+  for(const [i,f] of (joined?[520,780]:[660,440]).entries()){
+    const at=now+i*.095,tone=ctx.createOscillator(),level=ctx.createGain()
+    tone.frequency.value=f
+    level.gain.setValueAtTime(0,at)
+    level.gain.linearRampToValueAtTime(.045,at+.012)
+    level.gain.exponentialRampToValueAtTime(.0001,at+.15)
+    tone.connect(level).connect(ctx.destination)
+    tone.start(at);tone.stop(at+.16)
+  }
+}
 async function receive(m){
   if(m.chat)return showChat(m.chat)
   if(m.error)$('status').textContent=m.error
@@ -540,8 +554,8 @@ async function receive(m){
     micButton(self)
     for(const p of m.peers) await describe(add(p.id,p.name,p.color,p.muted),p.id)
   }
-  if(m.add)add(m.add,m.name,m.color)
-  if(m.remove)remove(m.remove)
+  if(m.add){add(m.add,m.name,m.color);chime(true)}
+  if(m.remove){remove(m.remove);chime(false)}
   $('count').textContent=(peers.size+1)+' / 6 EN SALA'
   if(m.from && peers.has(m.from)){
     const p=peers.get(m.from)
