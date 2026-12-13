@@ -136,6 +136,11 @@ aside:has(#people:not([hidden])) .identity{display:none}
 @media(max-width:710px){#settingsButton{margin-right:0}}
 #keyActions div{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#bdcbdc;font-size:12px;margin-top:5px}
 kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #364960;padding:2px 5px;border-radius:5px}
+#keyPanel .switch{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+#keyPanel button{padding:6px 9px;font-size:12px;color:#baf7e9}
+#keyPanel button.recording{outline:2px solid var(--mint)}
+#keyPanel #resetKeys{background:transparent;padding-left:0}
+#keyHint{min-height:18px}
 </style>
 <header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA<button id="settingsButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.7 1.6.7 2.4-1.5 2.8 2.8-1.5 2.4.6 1.4 2.5.5v3l-2.6.6-.7 1.5 1.4 2.3-2.8 2.8-2.4-1.5-1.4.6L14 23h-4l-.6-2.7-1.5-.6-2.4 1.5-2.8-2.8 1.5-2.4-.6-1.5L1 14v-3l2.6-.6.6-1.5-1.5-2.4 2.8-2.8 2.4 1.5 1.5-.6Z"/><circle cx="12" cy="12.5" r="3.8"/></svg>Ajustes</button></header>
 <dialog id="settings" aria-labelledby="settingsTitle">
@@ -146,8 +151,11 @@ kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #
 <label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
 <em id="deviceNote">Los cambios se aplican en directo. Detectar solicita acceso al micrófono.</em>
 <label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
-<label class="switch" id="holdRow">Pulsar para hablar<select id="hold"><option value="0">Desactivado</option><option value="7">F7</option><option value="8">F8</option><option value="9">F9</option><option value="10">F10</option></select></label>
-<label class="switch" id="muteRow"><span>Atajo global para silenciar<em id="keyHint">Ctrl+Shift+M si está disponible</em></span><input type="checkbox" id="muteKey" checked></label>
+<div id="keyPanel" hidden>
+<div class="switch" id="holdRow"><span>Pulsar para hablar</span><button id="recordHold" aria-label="Asignar tecla para hablar"></button><input type="checkbox" id="holdEnabled" aria-label="Usar pulsar para hablar"><input hidden id="hold" value=""></div>
+<div class="switch" id="muteRow"><span>Silenciar micrófono</span><button id="recordMute" aria-label="Asignar tecla para silenciar"></button><input type="checkbox" id="muteKey" aria-label="Usar atajo de silencio" checked></div>
+<em id="keyHint" role="status"></em>
+<button id="resetKeys">Restablecer atajos</button></div>
 <label class="switch" id="trayRow">Minimizar a la bandeja<input type="checkbox" id="trayMode" checked></label>
 <footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
@@ -189,7 +197,7 @@ const token=location.hash.slice(1), owner=token.startsWith('admin-')
 const peers=new Map()
 const deviceFields=['inputDevice','outputDevice']
 const prefs=['filters','gate','online','chimes',...deviceFields]
-if(window.onda)prefs.push('hold','muteKey','trayMode')
+if(window.onda)prefs.push('muteKey','trayMode')
 const saved={}
 for(const id of prefs){
   const field=$(id)
@@ -489,19 +497,107 @@ window.onda?.onMute(()=>$('mute')?.click())
 async function registerMute(active){
   if(!window.onda)return
   const enabled=active && $('muteKey').checked
-  const shortcut=await window.onda.muteKey(enabled)
-  $('keyHint').textContent=shortcut||'Ctrl+Shift+M si está disponible'
+  const shortcut=await window.onda.muteKey(enabled && !recording,muteCombo,false,talkCombo)
+  if(recording)return
+  activeMute=shortcut||''
+  showKeys()
+  if(enabled && !shortcut)$('keyHint').textContent='Atajo ocupado. Elige otra combinación.'
   $('muteAction').hidden=!shortcut
   $('muteAction').lastElementChild.textContent=shortcut
   if(enabled && !shortcut)$('status').textContent='Atajos ocupados. Usa el botón del micrófono.'
 
 }
 $('muteKey').onchange=()=>registerMute(!$('live').hidden)
+let recording=null,activeMute=''
+const legacy=localStorage.getItem('onda.hold')
+let talkCombo=localStorage.getItem('onda.talkCombo')||(/^[789]$|^10$/.test(legacy)?'F'+legacy:'F8')
+let muteCombo=localStorage.getItem('onda.muteCombo')||''
+$('holdEnabled').checked=!!legacy && legacy!=='0'
+$('hold').value=$('holdEnabled').checked?talkCombo:''
+$('keyPanel').hidden=!window.onda
+const hint='Pulsa el atajo para cambiarlo. Esc cancela la captura.'
+function showKeys(){
+  $('recordHold').textContent=talkCombo
+  $('recordMute').textContent=muteCombo||activeMute||'Automático'
+  $('keyHint').textContent=hint
+}
+showKeys()
+function syncKeys(){
+  $('hold').value=$('holdEnabled').checked?talkCombo:''
+  localStorage.setItem('onda.hold',$('hold').value||'0')
+  localStorage.setItem('onda.talkCombo',talkCombo)
+  localStorage.setItem('onda.muteCombo',muteCombo)
+  $('hold').onchange()
+  showKeys()
+  registerMute(!$('live').hidden)
+}
+$('holdEnabled').onchange=syncKeys
+function cancelRecord(){
+  if(!recording)return
+  recording.classList.remove('recording')
+  recording=null
+  syncKeys()
+}
+for(const id of ['recordHold','recordMute']){
+  const btn=$(id)
+  btn.onclick=()=>{
+    if(recording)cancelRecord()
+    recording=btn
+    btn.focus()
+    btn.classList.add('recording')
+    btn.textContent='Pulsa una tecla…'
+    $('keyHint').textContent='Puedes combinar Ctrl, Alt y Shift. Esc para cancelar.'
+    window.onda.hold(0)
+    holdState(false)
+    window.onda.muteKey(false)
+  }
+  btn.onblur=()=>{if(recording===btn)cancelRecord()}
+}
+$('settings').addEventListener('close',cancelRecord)
+window.addEventListener('blur',cancelRecord)
+$('resetKeys').onclick=()=>{
+  talkCombo='F8';muteCombo=''
+  $('holdEnabled').checked=false
+  $('muteKey').checked=true
+  localStorage.setItem('onda.muteKey','true')
+  syncKeys()
+}
+window.addEventListener('keydown',async e=>{
+  if(!recording)return
+  e.preventDefault()
+  e.stopPropagation()
+  if(e.key==='Escape')return cancelRecord()
+  if(e.repeat || ['Alt','Control','Shift','Meta'].includes(e.key))return
+  const key=e.code.replace(/^(Key|Digit|Arrow)/,'')
+  if(e.metaKey || !/^([A-Z0-9]|F[1-9]|F1[0-9]|F2[0-4]|Space|Up|Down|Left|Right|Home|End|Insert|Delete|PageUp|PageDown)$/.test(key)){
+    $('keyHint').textContent='Usa una letra, número, tecla F, espacio o flecha.'
+    return
+  }
+  const combo=[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',key].filter(Boolean).join('+')
+  const target=recording,talk=target.id==='recordHold'
+  if(combo===(talk?(muteCombo||activeMute||'Ctrl+Shift+M'):talkCombo)){
+    $('keyHint').textContent='Ese atajo ya está asignado a la otra acción.'
+    return
+  }
+  if(!talk){
+    const available=await window.onda.muteKey(true,combo,true)
+    if(recording!==target)return
+    if(!available){$('keyHint').textContent='Atajo ocupado. Prueba otro.';return}
+    muteCombo=combo
+    $('muteKey').checked=true
+    localStorage.setItem('onda.muteKey','true')
+  }else{
+    talkCombo=combo
+    $('holdEnabled').checked=true
+  }
+  cancelRecord()
+  target.blur()
+},true)
 let locked=false,pressed=false,expiry
 $('holdRow').hidden=!window.onda
 function applyMic(){
   if(!stream || $('live').hidden)return
-  const muted=locked || (Number($('hold').value)>0 && !pressed)
+  const muted=locked || (!!$('hold').value && !pressed)
   if(stream.getAudioTracks()[0].enabled===muted){
     stream.getAudioTracks()[0].enabled=!muted
     microphone.getAudioTracks()[0].enabled=!muted
@@ -514,12 +610,12 @@ function holdState(down){
   applyMic()
   if(down)expiry=setTimeout(()=>holdState(false),400)
 }
-window.onda?.onHeld(holdState)
+window.onda?.onHeld(down=>holdState(!recording && down))
 $('hold').onchange=()=>{
-  $('holdAction').hidden=!Number($('hold').value)
-  $('holdAction').lastElementChild.textContent='F'+$('hold').value
+  $('holdAction').hidden=!$('hold').value
+  $('holdAction').lastElementChild.textContent=$('hold').value
   holdState(false)
-  if(!$('live').hidden)window.onda?.hold(Number($('hold').value))
+  if(!$('live').hidden)window.onda?.hold($('hold').value)
 }
 function micButton(el,name,change){
   const button=document.createElement('button')

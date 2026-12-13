@@ -17,8 +17,8 @@ En **Ajustes**, pulsa **Detectar dispositivos** para autorizar el micrófono y e
 
 - El aro verde indica actividad de audio, incluida cualquier señal ambiental que supere el umbral.
 - Puedes desactivar los sonidos de entrada y salida en Ajustes.
-- En Windows, elige F7, F8, F9 o F10 para mantener pulsado al hablar. La tecla también llega al juego. El silencio manual prevalece sobre la tecla.
-- Para silenciar o reactivar el micrófono, mira la combinación activa junto al medidor. Onda intenta Ctrl+Shift+M, Ctrl+Alt+M y Ctrl+Shift+F11, en ese orden. El atajo solo se registra en la sala.
+- En Windows pulsa el botón del atajo en Ajustes y presiona una letra, número, tecla de función, espacio o flecha, sola o con Ctrl, Alt y Shift. Se guarda automáticamente. Esc cancela la captura. Para hablar, mantén la combinación pulsada. La tecla también llega al juego. El silencio manual prevalece sobre la tecla.
+- Para silenciar o reactivar el micrófono, mira la combinación activa junto al medidor. En modo automático Onda intenta Ctrl+Shift+M, Ctrl+Alt+M y Ctrl+Shift+F11, en ese orden. El atajo de silencio solo se registra en la sala y puede impedir que otras aplicaciones reciban esa tecla. Conviene elegir una combinación en lugar de una letra sola. Restablecer atajos devuelve el silencio al modo automático y desactiva pulsar para hablar.
 - Al minimizar, Onda sigue conectada y el micrófono conserva su estado. Pulsa el icono de la bandeja para volver. El menú contextual permite silenciar o salir. Puedes desactivar este comportamiento en Ajustes.
 - Los invitados web conservan el chat, los filtros, los indicadores y los controles manuales. La bandeja y los atajos globales requieren la aplicación de Windows.
 

@@ -44,13 +44,17 @@ else {
     function clearMute(){globalShortcut.unregister(muteKey)}
     win.webContents.on('did-start-loading',clearMute)
     app.on('will-quit',clearMute)
-    ipcMain.handle('mute-key',(event,enable)=>{
+    ipcMain.handle('mute-key',(event,enable,custom,probe,exclude)=>{
       if(event.senderFrame!==win.webContents.mainFrame)return false
       clearMute()
       if(!enable)return ''
-      for(const key of ['Control+Shift+M','Control+Alt+M','Control+Shift+F11']){
+      if(custom && !require('./hold').parseShortcut(custom))return ''
+      const keys=custom?[custom.replace('Ctrl','Control')]:['Control+Shift+M','Control+Alt+M','Control+Shift+F11']
+      for(const key of keys){
+        if(key.replace('Control','Ctrl')===exclude)continue
         if(globalShortcut.register(key,()=>win.webContents.send('toggle-mute'))){
           muteKey=key
+          if(probe)clearMute()
           return key.replace('Control','Ctrl')
         }
       }
@@ -100,9 +104,23 @@ else {
             $('clean').checked=$('filters').checked=true
             await switchAudio('filters')
             if(!gateNode)return false
+            const press=(code,ctrlKey=false)=>window.dispatchEvent(new KeyboardEvent('keydown',{key:code,code,ctrlKey}))
+            $('recordHold').click()
+            press('F8')
+            if(talkCombo!=='F8')return false
+            $('recordHold').click()
+            press('KeyJ',true)
+            if($('hold').value!=='Ctrl+J')return false
+            $('recordMute').click()
+            press('KeyJ',true)
+            if(!recording)return false
+            press('Escape')
+            if(recording)return false
+            $('recordMute').click()
+            press('F9',true)
+            await new Promise(r=>setTimeout(r,150))
+            if(muteCombo!=='Ctrl+F9' || localStorage.getItem('onda.muteCombo')!==muteCombo)return false
             $('done').click()
-            $('hold').value='8'
-            $('hold').onchange()
             if(stream.getAudioTracks()[0].enabled)return false
           }else $('leave').click()
           return true
