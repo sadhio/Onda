@@ -138,6 +138,16 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await a.click('#mute')
     await b.waitForSelector('.remoteMute',{state:'hidden'})
     console.log('OK silencio compartido al entrar y durante la llamada')
+    await a.evaluate(()=>{
+      $('hold').value='8'
+      $('hold').onchange()
+      const t=stream.getAudioTracks()[0]
+      if(t.enabled)throw Error('PTT abierto')
+      holdState(true)
+      if(!t.enabled)throw Error('PTT cerrado')
+      holdState(false)
+      if(t.enabled)throw Error('PTT no liberado')
+    })
     await a.click('#leave')
     await b.waitForFunction(()=>stream.getTracks()[0].readyState==='ended')
     await b.waitForFunction(()=>!$('messages').childElementCount)

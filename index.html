@@ -144,6 +144,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
 <label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
 <em id="deviceNote">Elige dispositivos y filtros antes de entrar a la sala. Detectar solicita permiso de micrófono.</em>
 <label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
+<label class="switch" id="holdRow">Pulsar para hablar<select id="hold"><option value="0">Desactivado</option><option value="7">F7</option><option value="8">F8</option><option value="9">F9</option><option value="10">F10</option></select></label>
 <footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
 <div id="roomHeader" class="roomHeading" hidden><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
@@ -252,7 +253,7 @@ function busy(active){
       const sec=Math.floor((Date.now()-start)/1000)
       $('elapsed').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
       const enabled=stream.getAudioTracks()[0].enabled
-      $('micState').textContent=enabled?'Micrófono':'Silenciado'
+      $('micState').textContent=enabled?'Micrófono':locked?'Silenciado':'Mantén F'+$('hold').value+' para hablar'
       analyser.getFloatTimeDomainData(samples)
       if(!enabled)samples.fill(0)
       $('level').value=activity($('people').firstChild,samples)*6
@@ -402,6 +403,28 @@ const palette=['#62edcc','#c4a4ff','#ffbd79','#79caff','#ff99bd','#c6e782']
 function tint(el,color){
   el.style.setProperty('--person',palette[color]||palette[0])
 }
+let locked=false,pressed=false,expiry
+$('holdRow').hidden=!window.onda
+function applyMic(){
+  if(!stream || $('live').hidden)return
+  const muted=locked || (Number($('hold').value)>0 && !pressed)
+  if(stream.getAudioTracks()[0].enabled===muted){
+    stream.getAudioTracks()[0].enabled=!muted
+    microphone.getAudioTracks()[0].enabled=!muted
+    if(socket.readyState===1)send({muted})
+  }
+}
+function holdState(down){
+  clearTimeout(expiry)
+  pressed=down
+  applyMic()
+  if(down)expiry=setTimeout(()=>holdState(false),400)
+}
+window.onda?.onHeld(holdState)
+$('hold').onchange=()=>{
+  holdState(false)
+  if(!$('live').hidden)window.onda?.hold(Number($('hold').value))
+}
 function micButton(el,name,change){
   const button=document.createElement('button')
   button.className='mic'
@@ -420,9 +443,8 @@ function micButton(el,name,change){
     const muted=button.getAttribute('aria-pressed')!=='true'
     if(change)change(muted)
     else {
-      stream.getAudioTracks()[0].enabled=!muted
-      microphone.getAudioTracks()[0].enabled=!muted
-      if(socket.readyState===1)send({muted})
+      locked=muted
+      applyMic()
     }
     render(muted)
   }
@@ -552,6 +574,8 @@ async function receive(m){
     const self=row($('nick').value,m.color)
     self.lastChild.textContent='Tú'
     micButton(self)
+    locked=false
+    $('hold').onchange()
     for(const p of m.peers) await describe(add(p.id,p.name,p.color,p.muted),p.id)
   }
   if(m.add){add(m.add,m.name,m.color);chime(true)}
@@ -600,6 +624,8 @@ $('setup').onsubmit=async e=>{
     let queue=Promise.resolve()
     socket.onmessage=e=>queue=queue.then(()=>receive(JSON.parse(e.data))).catch(()=> $('status').textContent='Error de audio. Vuelve a entrar.')
     socket.onclose=e=>{
+      window.onda?.hold(0)
+      clearTimeout(expiry)
       releaseVoice()
       for(const id of peers.keys())remove(id)
       capture?.disconnect();capture=null

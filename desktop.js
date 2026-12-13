@@ -39,6 +39,7 @@ else {
       await target.writeText(link)
       return (await target.readText())===link
     })
+    require('./hold')(win,ipcMain)
     win.removeMenu()
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     win.webContents.on('will-navigate',e=>e.preventDefault())
