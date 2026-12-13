@@ -5,7 +5,7 @@
 header,main,.row,.switch,footer,#share,.brand,button,.identity,.hero{display:flex;align-items:center;gap:12px}
 header{background:#0c111a;app-region:drag;-webkit-app-region:drag;padding:0 18px;border-bottom:1px solid #202a37;letter-spacing:3px;font-size:12px;font-weight:800}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-header svg{color:var(--mint);width:25px;height:28px;stroke-width:4}
+header>svg{color:var(--mint);width:25px;height:28px;stroke-width:4}
 main{align-items:stretch;min-height:0;gap:0}aside{display:flex;flex-direction:column;width:218px;background:#101621;padding:30px 14px 16px;border-right:1px solid var(--line)}
 small{font-size:11px;letter-spacing:1.5px;font-weight:700;color:var(--dim)}aside small{margin:0 12px 12px}button,input{font:inherit;color:inherit;accent-color:var(--mint)}
 button{border:0;cursor:pointer;border-radius:8px;background:#263345;padding:12px 18px;font-weight:600;justify-content:center}button:hover{filter:brightness(1.15)}button:disabled{cursor:default;opacity:.55}
@@ -137,7 +137,7 @@ aside:has(#people:not([hidden])) .identity{display:none}
 #keyActions div{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#bdcbdc;font-size:12px;margin-top:5px}
 kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #364960;padding:2px 5px;border-radius:5px}
 </style>
-<header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA<button id="settingsButton"><svg viewBox="0 0 24 24"><path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>Ajustes</button></header>
+<header><svg viewBox="0 0 40 40"><path d="M4 17v6 M12 10v20 M20 4v32 M28 12v16 M36 17v6"/></svg>ONDA<button id="settingsButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.7 1.6.7 2.4-1.5 2.8 2.8-1.5 2.4.6 1.4 2.5.5v3l-2.6.6-.7 1.5 1.4 2.3-2.8 2.8-2.4-1.5-1.4.6L14 23h-4l-.6-2.7-1.5-.6-2.4 1.5-2.8-2.8 1.5-2.4-.6-1.5L1 14v-3l2.6-.6.6-1.5-1.5-2.4 2.8-2.8 2.4 1.5 1.5-.6Z"/><circle cx="12" cy="12.5" r="3.8"/></svg>Ajustes</button></header>
 <dialog id="settings" aria-labelledby="settingsTitle">
 <h2 id="settingsTitle">Ajustes de voz</h2>
 <label class="switch">Micrófono<select id="inputDevice"><option value="">Predeterminado</option></select></label>
