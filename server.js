@@ -10,6 +10,7 @@ const admin = randomUUID()
 const guests = new Map()
 const history=[]
 function broadcast(data){for(const p of guests.values())send(p,data)}
+let pinned=null
 let host, key, tunnel, title, url
 const server = http.createServer((req,res)=>{
   res.writeHead(req.url==='/'?200:404,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
@@ -58,7 +59,7 @@ ws.on('connection',(s,req)=>{
         s.name=String(m.name).slice(0,24)
         const used=new Set(Array.from(guests.values(),p=>p.color))
         s.color=[0,1,2,3,4,5].find(i=>!used.has(i))
-        send(s,{title,selfId:id,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color,muted:!!p.muted}))})
+        send(s,{title,pinned,selfId:id,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color,muted:!!p.muted}))})
         for(const p of guests.values()) send(p,{add:id,name:s.name,color:s.color})
         guests.set(id,s)
       }else if(typeof m.muted==='boolean'){
@@ -66,6 +67,11 @@ ws.on('connection',(s,req)=>{
         for(const p of guests.values())if(p!==s)send(p,{from:id,muted:s.muted})
       }else if(typeof m.typing==='boolean'){
         for(const p of guests.values())if(p!==s)send(p,{typing:m.typing,id,name:s.name})
+      }else if(m.pin && s===host){
+        const entry=history.find(post=>post.id===m.pin)
+        if(!entry)return
+        pinned=pinned?.id===m.pin?null:{name:entry.name,id:entry.id,text:entry.text}
+        broadcast({pinned})
       }else if(m.react){
         const post=history.find(entry=>entry.id===m.react)
         if(!post || !Array.from('👍❤😂🔥🎉👏😮😢😎🎮👋✅💯🤔🚀🤣😅🫡🙌⭐').includes(m.icon))return
@@ -83,7 +89,10 @@ ws.on('connection',(s,req)=>{
         const reply=parent?{name:parent.name,text:parent.text.slice(0,140),id:parent.id}:null
         const chat={id:randomUUID(),author:id,name:s.name,color:s.color,text,time,reply}
         history.push(chat)
-        if(history.length>100)history.shift()
+        if(history.length>100){
+          const old=history.shift()
+          if(pinned?.id===old.id){pinned=null;broadcast({pinned})}
+        }
         for(const p of guests.values())send(p,{chat})
       }else if(guests.has(m.to)){
         const target=guests.get(m.to)
@@ -103,6 +112,7 @@ ws.on('connection',(s,req)=>{
       for(const p of guests.values()) p.close()
       guests.clear()
       history.length=0
+      pinned=null
     }else for(const p of guests.values()) send(p,{remove:id})
   })
 })

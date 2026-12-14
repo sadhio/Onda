@@ -28,6 +28,7 @@ function decorate(item,msg){
   const tools=element('section','','postTools')
   tools.append(action('Responder','↩',()=>quote(msg)))
   tools.append(action('Reaccionar','☺',()=>picker(icon=>send({react:msg.id,icon}))))
+  if(!$('share').hidden)tools.append(action('Fijar o soltar mensaje','⚑',()=>send({pin:msg.id})))
   item.prepend(tools)
   item.append(element('section','','votes'))
   renderVotes(item,msg.id,msg.votes)
@@ -38,6 +39,7 @@ function decorate(item,msg){
   }
 }
 function clearChat(){
+  chatEvent({pinned:null})
   $('choices').hidden=true
   clearTimeout(typingTimer)
   lastTyping=0
@@ -77,6 +79,12 @@ function renderVotes(item,id,votes={}){
   }))
 }
 function chatEvent(m){
+  if('pinned' in m){
+    const pin=m.pinned
+    $('pinBar').hidden=!pin
+    $('pinBar').textContent=pin?'⚑  '+pin.name+' · '+pin.text:''
+    $('pinBar').onclick=()=>$('post-'+pin?.id)?.scrollIntoView({block:'center'})
+  }
   if(m.remove)writer(m.remove)
   if(typeof m.typing==='boolean'){writer(m.id,m.typing?m.name:null);return true}
   if(m.react){renderVotes($('post-'+m.react),m.react,m.votes);return true}
