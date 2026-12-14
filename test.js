@@ -149,6 +149,18 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await b.setInputFiles('#browse',{name:'archivo.txt',mimeType:'text/plain',buffer:Buffer.from('Onda')})
     await b.click('[title="Compartir archivo"]')
     await a.waitForSelector('#messages p:text("archivo.txt")')
+    await b.evaluate(()=>{
+      const transfer=new DataTransfer()
+      const bytes=Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='),c=>c.charCodeAt(0))
+      transfer.items.add(new File([bytes],'prueba.gif',{type:'image/gif'}))
+      document.getElementById('chatPanel').dispatchEvent(new DragEvent('drop',{dataTransfer:transfer}))
+    })
+    await b.click('[title="Compartir archivo"]')
+    await a.waitForSelector('#messages img[alt="prueba.gif"]')
+    await b.evaluate(()=>stage(new File([new Uint8Array(5242881)],'grande')))
+    await b.waitForSelector('#fileNotice span:text("5 MB")')
+    await b.click('#fileNotice button')
+    console.log('OK arrastre de GIF y límite de adjuntos')
     console.log('OK archivos, captura, descarga y rechazo sin credencial')
     console.log('OK historial, chat, reacciones, citas, menciones y enlaces')
     if(!process.env.BLOCK_DIRECT)for(const p of [a,b])await p.waitForFunction(async()=>{

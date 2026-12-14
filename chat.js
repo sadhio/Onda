@@ -41,9 +41,7 @@ function decorate(item,msg){
 }
 function clearChat(){
   ticket=null
-  pending=null
-  $('fileNotice').hidden=true
-  $('browse').value=''
+  dismiss()
   chatEvent({pinned:null})
   $('choices').hidden=true
   clearTimeout(typingTimer)
@@ -85,7 +83,10 @@ function renderVotes(item,id,votes={}){
 }
 function chatEvent(m){
   if(m.ticket)ticket=m.ticket
-  if(m.peers)$('attach').hidden=!ticket
+  if(m.peers){
+    $('attach').hidden=!ticket
+    $('attach').title='Adjuntar archivo, imagen o GIF · Hasta 5 MB'
+  }
   if('pinned' in m){
     const pin=m.pinned
     $('pinBar').hidden=!pin
@@ -202,6 +203,7 @@ async function getFile(file){
 }
 function preview(container,blob,name){
   const img=new Image()
+  if(blob.type==='image/gif')img.title='GIF animado'
   img.alt=name
   const url=URL.createObjectURL(blob)
   img.onload=img.onerror=()=>{
