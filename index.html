@@ -151,13 +151,13 @@ kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #
 <label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
 <em id="deviceNote">Los cambios se aplican en directo. Detectar solicita acceso al micrófono.</em>
 <label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
-<div id="keyPanel" hidden>
+<div id="keyPanel" hidden><label class="switch">Notificaciones de chat<input id="notifyChat" type="checkbox"></label>
 <div class="switch" id="holdRow"><span>Pulsar para hablar</span><button id="recordHold" aria-label="Asignar tecla para hablar"></button><input type="checkbox" id="holdEnabled" aria-label="Usar pulsar para hablar"><input hidden id="hold" value=""></div>
 <div class="switch" id="muteRow"><span>Silenciar micrófono</span><button id="recordMute" aria-label="Asignar tecla para silenciar"></button><input type="checkbox" id="muteKey" aria-label="Usar atajo de silencio" checked></div>
 <em id="keyHint" role="status"></em>
 <button id="resetKeys">Restablecer atajos</button></div>
 <label class="switch" id="trayRow">Minimizar a la bandeja<input type="checkbox" id="trayMode" checked></label>
-<footer><span>ONDA · 1.1.0</span><button id="done">Listo</button></footer></dialog>
+<footer><span>ONDA · 1.2.0</span><button id="done">Listo</button></footer></dialog>
 <main><aside>
 <div id="roomHeader" class="roomHeading" hidden><div><small id="count"></small><span id="elapsed" title="Duración de la llamada">00:00</span><h1 id="title"></h1></div>
 <div id="share"><button id="copy" disabled title="Copiar enlace de invitación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span id="copyLabel" aria-live="polite">Copiar enlace</span></button></div>
@@ -184,20 +184,20 @@ kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #
 <footer><span>Hasta 6 personas</span><button id="start">Crear sala</button></footer></form>
 <section id="live" hidden><div id="conversation">
 <div id="chatPanel"><small>CHAT DE SALA</small>
-<div id="messages" role="log" aria-label="Mensajes de la sala"></div>
+<button id="pinBar" hidden></button><div id="messages" role="log" aria-label="Mensajes de la sala"></div>
 <div id="welcome"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23a12 12 0 1 1 5 4l-7 2zM10 15v3m4-7v11m4-13v14m4-10v5"/></svg>
 <strong>¡Abre la conversación!</strong><span>Elige una frase para editarla o escribe tu mensaje.</span>
 <div id="suggestions"><button>¡Hola! 👋</button><button>¿Me escuchan?</button><button>¿Jugamos?</button></div></div>
-<form id="compose"><input id="message" type="text" aria-label="Mensaje" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="1000"><button aria-label="Enviar mensaje" title="Enviar (Enter)"><svg viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 3-9zM6 12h15"/></svg></button></form></div></div></section>
+<div id="contextBar" hidden><span></span><button aria-label="Cancelar respuesta">×</button></div><em id="typing" aria-live="polite"></em><section id="choices" hidden></section><div id="fileNotice" role="status" hidden></div><input id="browse" type="file" hidden><form id="compose"><button type="button" class="aux" id="attach" title="Adjuntar archivo" aria-label="Adjuntar archivo">＋</button><button type="button" class="aux" id="mention" title="Mencionar" aria-label="Mencionar">@</button><button type="button" id="emoji" aria-label="Emojis" title="Emojis">☺</button><input id="message" type="text" aria-label="Mensaje" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="1000"><button aria-label="Enviar mensaje" title="Enviar (Enter)"><svg viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 3-9zM6 12h15"/></svg></button></form></div></div></section>
 <p id="status" role="status"></p></div></article></main>
-<dialog id="info"><strong>Privacidad de la sala</strong><p>Los últimos 100 mensajes están disponibles para quienes entren y se borran al cerrar la sala. El chat pasa por el servidor sin cifrado de extremo a extremo. Comparte el enlace solo con personas de confianza. Quien lo tenga puede entrar. En una conexión directa los participantes pueden conocer tu IP.</p><p>Cloudflare gestiona el enlace temporal. Si falla el audio directo, la voz pasa por el anfitrión y, en internet, por Cloudflare sin cifrado de extremo a extremo.</p><form method="dialog"><button>Entendido</button></form></dialog>
+<dialog id="info"><strong>Privacidad de la sala</strong><p>Los archivos se guardan en memoria y los participantes pueden descargarlos. Los últimos 100 mensajes están disponibles para quienes entren y se borran al cerrar la sala. El chat pasa por el servidor sin cifrado de extremo a extremo. Comparte el enlace solo con personas de confianza. Quien lo tenga puede entrar. En una conexión directa los participantes pueden conocer tu IP.</p><p>Cloudflare gestiona el enlace temporal. Si falla el audio directo, la voz pasa por el anfitrión y, en internet, por Cloudflare sin cifrado de extremo a extremo.</p><form method="dialog"><button>Entendido</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id)
 const token=location.hash.slice(1), owner=token.startsWith('admin-')
 const peers=new Map()
 const deviceFields=['inputDevice','outputDevice']
 const prefs=['filters','gate','online','chimes',...deviceFields]
-if(window.onda)prefs.push('muteKey','trayMode')
+if(window.onda)prefs.push('notifyChat','muteKey','trayMode')
 const saved={}
 for(const id of prefs){
   const field=$(id)
@@ -711,7 +711,8 @@ async function describe(pc,id){
   send({to:id,desc:pc.localDescription})
 }
 const clock=new Intl.DateTimeFormat('es-CL',{hour:'2-digit',minute:'2-digit'})
-function showChat({name,text,time,color}){
+function showChat(msg){
+  const {name,text,time,color}=msg
   const log=$('messages')
   const follow=log.scrollHeight-log.scrollTop-log.clientHeight<44
   const item=document.createElement('div')
@@ -721,6 +722,7 @@ function showChat({name,text,time,color}){
     node.textContent=value
     item.append(node)
   }
+  decorate(item,msg)
   log.append(item)
   if(log.childElementCount>100)log.firstChild.remove()
   if(follow)log.scrollTop=log.scrollHeight
@@ -735,7 +737,9 @@ $('compose').onsubmit=e=>{
   e.preventDefault()
   const input=$('message')
   if(!input.value.trim() || socket?.readyState!==1)return
-  send({chat:input.value.trim()})
+  finishTyping()
+  send({chat:input.value.trim(),reply:replyTo})
+  quote(null)
   input.value=''
   input.focus()
   $('messages').scrollTop=$('messages').scrollHeight
@@ -754,10 +758,12 @@ function chime(joined){
   }
 }
 async function receive(m){
+  if(chatEvent(m))return
   if(m.chat)return showChat(m.chat)
   if(m.error)$('status').textContent=m.error
   if(m.invite){$('link').value=m.invite;$('copy').disabled=false}
   if(m.peers){
+    selfId=m.selfId
     $('status').textContent=''
     busy(true);if(owner)localStorage.setItem('alias',$('nick').value);$('setup').hidden=true;$('live').hidden=false
     $('title').title=$('title').textContent=m.title
@@ -822,6 +828,7 @@ $('setup').onsubmit=async e=>{
       releaseVoice()
       for(const id of peers.keys())remove(id)
       capture?.disconnect();capture=null
+      clearChat()
       $('messages').replaceChildren();$('message').value=''
       busy(false);$('live').hidden=true
       $('status').textContent=e.code===4001?'Invitación inválida o sala llena.':'Sala cerrada o conexión perdida.'

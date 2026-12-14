@@ -2,12 +2,29 @@ const http = require('node:http')
 const {spawn} = require('node:child_process')
 const {randomUUID} = require('node:crypto')
 const {WebSocketServer} = require('ws')
-const page = require('node:fs').readFileSync(__dirname+'/index.html')
+const read=file=>require('node:fs').readFileSync(__dirname+'/'+file,'utf8')
+const page=read('index.html')
+  .replace('</style>',()=>read('chat.css')+'</style>')
+  .replace('</script>',()=>read('chat.js')+'</script>')
 const admin = randomUUID()
 const guests = new Map()
 const history=[]
+function broadcast(data){for(const p of guests.values())send(p,data)}
+const files=require('./files')(guests,(user,file)=>post(user,'Archivo · '+file.name,null,file))
+function post(s,text,reply,file){
+  const chat={id:randomUUID(),author:s.uid,name:s.name,color:s.color,text,time:Date.now(),reply,file}
+  history.push(chat)
+  if(history.length>100){
+    const old=history.shift()
+    if(old.file)files.remove(old.file.id)
+    if(pinned?.id===old.id){pinned=null;broadcast({pinned})}
+  }
+  broadcast({chat})
+}
+let pinned=null
 let host, key, tunnel, title, url
 const server = http.createServer((req,res)=>{
+  if(req.url.startsWith('/files/'))return files.handle(req,res)
   res.writeHead(req.url==='/'?200:404,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
   res.end(req.url==='/'?page:'')
 })
@@ -54,22 +71,37 @@ ws.on('connection',(s,req)=>{
         s.name=String(m.name).slice(0,24)
         const used=new Set(Array.from(guests.values(),p=>p.color))
         s.color=[0,1,2,3,4,5].find(i=>!used.has(i))
-        send(s,{title,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color,muted:!!p.muted}))})
+        s.ticket=randomUUID();s.uid=id
+        send(s,{title,ticket:s.ticket,pinned,selfId:id,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color,muted:!!p.muted}))})
         for(const p of guests.values()) send(p,{add:id,name:s.name,color:s.color})
         guests.set(id,s)
       }else if(typeof m.muted==='boolean'){
         s.muted=m.muted
         for(const p of guests.values())if(p!==s)send(p,{from:id,muted:s.muted})
+      }else if(typeof m.typing==='boolean'){
+        for(const p of guests.values())if(p!==s)send(p,{typing:m.typing,id,name:s.name})
+      }else if(m.pin && s===host){
+        const entry=history.find(post=>post.id===m.pin)
+        if(!entry)return
+        pinned=pinned?.id===m.pin?null:{name:entry.name,id:entry.id,text:entry.text}
+        broadcast({pinned})
+      }else if(m.react){
+        const post=history.find(entry=>entry.id===m.react)
+        if(!post || !Array.from('👍❤😂🔥🎉👏😮😢😎🎮👋✅💯🤔🚀🤣😅🫡🙌⭐').includes(m.icon))return
+        const votes=post.votes??={}
+        if(votes[id]===m.icon)delete votes[id]
+        else votes[id]=m.icon
+        broadcast({react:post.id,votes})
       }else if(typeof m.chat==='string'){
         const text=m.chat.trim()
         if(!text || text.length>1000)return
         const time=Date.now()
-        if(time-(s.lastChat||0)<250)return send(s,{error:'Espera un instante antes de enviar otro mensaje.'})
-        s.lastChat=time
-        const chat={name:s.name,color:s.color,text,time}
-        history.push(chat)
-        if(history.length>100)history.shift()
-        for(const p of guests.values())send(p,{chat})
+        s.recent=(s.recent||[]).filter(t=>time-t<2000)
+        if(s.recent.length>=8)return send(s,{error:'Espera un instante antes de enviar otro mensaje.'})
+        s.recent.push(time)
+        const parent=history.find(entry=>entry.id===m.reply)
+        const reply=parent?{name:parent.name,text:parent.text.slice(0,140),id:parent.id}:null
+        post(s,text,reply)
       }else if(guests.has(m.to)){
         const target=guests.get(m.to)
         if(m.pcm){
@@ -88,6 +120,8 @@ ws.on('connection',(s,req)=>{
       for(const p of guests.values()) p.close()
       guests.clear()
       history.length=0
+      files.clear()
+      pinned=null
     }else for(const p of guests.values()) send(p,{remove:id})
   })
 })
