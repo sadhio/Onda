@@ -96,8 +96,9 @@ ws.on('connection',(s,req)=>{
         const text=m.chat.trim()
         if(!text || text.length>1000)return
         const time=Date.now()
-        if(time-(s.lastChat||0)<250)return send(s,{error:'Espera un instante antes de enviar otro mensaje.'})
-        s.lastChat=time
+        s.recent=(s.recent||[]).filter(t=>time-t<2000)
+        if(s.recent.length>=8)return send(s,{error:'Espera un instante antes de enviar otro mensaje.'})
+        s.recent.push(time)
         const parent=history.find(entry=>entry.id===m.reply)
         const reply=parent?{name:parent.name,text:parent.text.slice(0,140),id:parent.id}:null
         post(s,text,reply)
