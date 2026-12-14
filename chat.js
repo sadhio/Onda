@@ -85,6 +85,7 @@ function renderVotes(item,id,votes={}){
 }
 function chatEvent(m){
   if(m.ticket)ticket=m.ticket
+  if(m.peers)$('attach').hidden=!ticket
   if('pinned' in m){
     const pin=m.pinned
     $('pinBar').hidden=!pin
@@ -182,6 +183,7 @@ function stage(file){
   if(!file.size || file.size>5242880)return notice('Elige un archivo de hasta 5 MB que no esté vacío.')
   pending=file
   notice(file.name+' · '+Math.ceil(file.size/1024)+' KB')
+  if(/^image\/(png|jpeg|webp|gif)$/.test(file.type))preview($('fileNotice'),file,file.name)
   $('fileNotice').append(action('Compartir archivo','Enviar archivo',async()=>{
     const current=ticket
     notice('Enviando…')
@@ -198,7 +200,23 @@ async function getFile(file){
   if(!res.ok)throw Error('file')
   return res.blob()
 }
+function preview(container,blob,name){
+  const img=new Image()
+  img.alt=name
+  const url=URL.createObjectURL(blob)
+  img.onload=img.onerror=()=>{
+    URL.revokeObjectURL(url)
+    const log=$('messages')
+    if(container===log.lastChild && log.scrollHeight-log.scrollTop-log.clientHeight<img.height+60)log.scrollTop=log.scrollHeight
+  }
+  img.src=url
+  container.append(img)
+}
 function attachment(item,file){
+  if(file.image)getFile(file).then(blob=>{
+    if(item.isConnected)preview(item,blob.slice(0,blob.size,file.image),file.name)
+  }).catch(()=>{})
+
   item.append(action('Descargar archivo','↓ Descargar · '+Math.ceil(file.size/1024)+' KB',async()=>{
     try{
       const blob=await getFile(file)
@@ -214,3 +232,12 @@ $('attach').onclick=()=>$('browse').click()
 $('browse').onchange=()=>stage($('browse').files[0])
 $('chatPanel').ondragover=e=>e.preventDefault()
 $('chatPanel').ondrop=e=>{e.preventDefault();stage(e.dataTransfer.files[0])}
+
+document.addEventListener('paste',e=>{
+  if($('live').hidden || document.querySelector('dialog[open]'))return
+  const file=e.clipboardData?.files[0]
+  if(file && file.type.startsWith('image/')){
+    e.preventDefault()
+    stage(file)
+  }
+})

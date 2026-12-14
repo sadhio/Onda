@@ -41,7 +41,13 @@ module.exports=function transfers(guests,publish){
       }
       if(received!==size || user.readyState!==1 || !guests.has(user.uid))return end(410)
       const file={name,size,id:randomUUID()}
-      files.set(file.id,Buffer.concat(chunks))
+      const data=Buffer.concat(chunks)
+      const magic=data.subarray(0,12).toString('hex')
+      if(magic.startsWith('89504e470d0a1a0a'))file.image='image/png'
+      if(magic.startsWith('ffd8ff'))file.image='image/jpeg'
+      if(magic.startsWith('47494638'))file.image='image/gif'
+      if(/^52494646.{8}57454250/.test(magic))file.image='image/webp'
+      files.set(file.id,data)
       retained=true
       publish(user,file)
       end(201)
