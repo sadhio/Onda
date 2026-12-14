@@ -151,7 +151,7 @@ kbd{font:600 11px "Segoe UI";background:#233448;color:#ceecfa;border:1px solid #
 <label class="switch">Reducir ruido y eco<input type="checkbox" id="clean"></label>
 <em id="deviceNote">Los cambios se aplican en directo. Detectar solicita acceso al micrófono.</em>
 <label class="switch">Sonidos de entrada y salida<input type="checkbox" id="chimes" checked></label>
-<div id="keyPanel" hidden>
+<div id="keyPanel" hidden><label class="switch">Notificaciones de chat<input id="notifyChat" type="checkbox"></label>
 <div class="switch" id="holdRow"><span>Pulsar para hablar</span><button id="recordHold" aria-label="Asignar tecla para hablar"></button><input type="checkbox" id="holdEnabled" aria-label="Usar pulsar para hablar"><input hidden id="hold" value=""></div>
 <div class="switch" id="muteRow"><span>Silenciar micrófono</span><button id="recordMute" aria-label="Asignar tecla para silenciar"></button><input type="checkbox" id="muteKey" aria-label="Usar atajo de silencio" checked></div>
 <em id="keyHint" role="status"></em>
@@ -197,7 +197,7 @@ const token=location.hash.slice(1), owner=token.startsWith('admin-')
 const peers=new Map()
 const deviceFields=['inputDevice','outputDevice']
 const prefs=['filters','gate','online','chimes',...deviceFields]
-if(window.onda)prefs.push('muteKey','trayMode')
+if(window.onda)prefs.push('notifyChat','muteKey','trayMode')
 const saved={}
 for(const id of prefs){
   const field=$(id)

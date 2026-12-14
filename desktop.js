@@ -1,4 +1,4 @@
-const {app,BrowserWindow,shell,Menu,Tray,session,globalShortcut,ipcMain,clipboard}=require('electron')
+const {app,BrowserWindow,Notification,shell,Menu,Tray,session,globalShortcut,ipcMain,clipboard}=require('electron')
 const path=require('node:path')
 const smoke=process.argv.includes('--smoke-test')
 if(smoke)app.setPath('userData',path.join(app.getPath('temp'),'OndaSmoke'))
@@ -78,6 +78,15 @@ else {
       win.on('minimize',()=>{if(toTray)win.hide()})
       app.on('will-quit',()=>tray.destroy())
     }
+    let lastAlert=0
+    ipcMain.on('chat-alert',(event,name)=>{
+      if(event.senderFrame!==win.webContents.mainFrame || win.isFocused() || !Notification.isSupported())return
+      if(Date.now()-lastAlert<3000)return
+      lastAlert=Date.now()
+      const note=new Notification({title:'Onda · Nuevo mensaje',body:String(name).slice(0,24)+' te escribió en la sala',silent:true})
+      note.on('click',()=>{if(!win.isDestroyed()){win.show();win.restore();win.focus()}})
+      note.show()
+    })
     win.removeMenu()
     win.webContents.setWindowOpenHandler(({url})=>{
       if(allowed(win.webContents.getURL()) && /^https?:\/\//i.test(url)){

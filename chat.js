@@ -87,6 +87,7 @@ function chatEvent(m){
   }
   if(m.remove)writer(m.remove)
   if(typeof m.typing==='boolean'){writer(m.id,m.typing?m.name:null);return true}
+  if(m.chat && m.chat.author!==selfId && $('notifyChat').checked)window.onda?.alert(m.chat.name)
   if(m.react){renderVotes($('post-'+m.react),m.react,m.votes);return true}
 }
 
