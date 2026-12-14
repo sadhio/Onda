@@ -14,6 +14,6 @@ fs.cpSync(runtime,dest,{
 if(fs.existsSync(dest+'/Onda.exe'))fs.unlinkSync(dest+'/Onda.exe')
 fs.renameSync(dest+'/electron.exe',dest+'/Onda.exe')
 fs.mkdirSync(app,{recursive:true})
-for(const file of ['hold.js','node_modules/koffi','node_modules/@koromix/koffi-win32-x64','desktop.js','preload.js','server.js','index.html','package.json','LICENSE','onda.ico','cloudflared.exe','node_modules/ws']){
+for(const file of ['chat.js','chat.css','hold.js','node_modules/koffi','node_modules/@koromix/koffi-win32-x64','desktop.js','preload.js','server.js','index.html','package.json','LICENSE','onda.ico','cloudflared.exe','node_modules/ws']){
   fs.cpSync(file,app+'/'+file,{recursive:true})
 }
