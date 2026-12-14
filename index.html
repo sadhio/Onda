@@ -757,6 +757,7 @@ function chime(joined){
   }
 }
 async function receive(m){
+  if(chatEvent(m))return
   if(m.chat)return showChat(m.chat)
   if(m.error)$('status').textContent=m.error
   if(m.invite){$('link').value=m.invite;$('copy').disabled=false}

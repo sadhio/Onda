@@ -9,6 +9,7 @@ const page=read('index.html')
 const admin = randomUUID()
 const guests = new Map()
 const history=[]
+function broadcast(data){for(const p of guests.values())send(p,data)}
 let host, key, tunnel, title, url
 const server = http.createServer((req,res)=>{
   res.writeHead(req.url==='/'?200:404,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
@@ -63,6 +64,13 @@ ws.on('connection',(s,req)=>{
       }else if(typeof m.muted==='boolean'){
         s.muted=m.muted
         for(const p of guests.values())if(p!==s)send(p,{from:id,muted:s.muted})
+      }else if(m.react){
+        const post=history.find(entry=>entry.id===m.react)
+        if(!post || !Array.from('👍❤😂🔥🎉👏😮😢😎🎮👋✅💯🤔🚀🤣😅🫡🙌⭐').includes(m.icon))return
+        const votes=post.votes??={}
+        if(votes[id]===m.icon)delete votes[id]
+        else votes[id]=m.icon
+        broadcast({react:post.id,votes})
       }else if(typeof m.chat==='string'){
         const text=m.chat.trim()
         if(!text || text.length>1000)return

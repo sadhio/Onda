@@ -25,7 +25,10 @@ function decorate(item,msg){
   item.id='post-'+msg.id
   const tools=element('section','','postTools')
   tools.append(action('Responder','↩',()=>quote(msg)))
+  tools.append(action('Reaccionar','☺',()=>picker(icon=>send({react:msg.id,icon}))))
   item.prepend(tools)
+  item.append(element('section','','votes'))
+  renderVotes(item,msg.id,msg.votes)
   if(msg.reply){
     const ref=element('blockquote',msg.reply.name+' · '+msg.reply.text)
     ref.onclick=()=>$('post-'+msg.reply.id)?.scrollIntoView({block:'center'})
@@ -56,3 +59,17 @@ document.addEventListener('pointerdown',e=>{
   if(!$('choices').contains(e.target))$('choices').hidden=true
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('choices').hidden=true})
+
+function renderVotes(item,id,votes={}){
+  const box=item?.querySelector('.votes')
+  if(!box)return
+  const values=Object.values(votes)
+  box.replaceChildren(...Array.from(new Set(values),icon=>{
+    const btn=action('Reaccionar con '+icon,icon+' '+values.filter(v=>v===icon).length,()=>send({react:id,icon}))
+    btn.setAttribute('aria-pressed',votes[selfId]===icon)
+    return btn
+  }))
+}
+function chatEvent(m){
+  if(m.react){renderVotes($('post-'+m.react),m.react,m.votes);return true}
+}
