@@ -13,3 +13,4 @@
 #compose #emoji,#compose .aux{background:transparent;color:#b7cedd;padding:0 5px;font-size:22px}
 #compose input{flex:1}
 .votes{display:flex;flex-wrap:wrap;gap:4px}.votes button{padding:3px 7px;font-size:12px}.votes [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--mint)}
+#typing{margin:0 14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mint)}

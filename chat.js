@@ -36,6 +36,10 @@ function decorate(item,msg){
   }
 }
 function clearChat(){
+  $('choices').hidden=true
+  clearTimeout(typingTimer)
+  lastTyping=0
+  for(const id of writers.keys())writer(id)
   quote(null)
 }
 
@@ -71,5 +75,27 @@ function renderVotes(item,id,votes={}){
   }))
 }
 function chatEvent(m){
+  if(m.remove)writer(m.remove)
+  if(typeof m.typing==='boolean'){writer(m.id,m.typing?m.name:null);return true}
   if(m.react){renderVotes($('post-'+m.react),m.react,m.votes);return true}
 }
+
+const writers=new Map()
+let lastTyping=0,typingTimer
+function writer(id,name){
+  clearTimeout(writers.get(id)?.timer)
+  if(name)writers.set(id,{name,timer:setTimeout(()=>writer(id),3200)})
+  else writers.delete(id)
+  $('typing').textContent=writers.size?[...writers.values()].map(w=>w.name).join(', ')+(writers.size===1?' está escribiendo…':' están escribiendo…'):''
+}
+function finishTyping(){
+  if(lastTyping && socket?.readyState===1)send({typing:false})
+  lastTyping=0
+  clearTimeout(typingTimer)
+}
+$('message').addEventListener('input',()=>{
+  if(!$('message').value.trim())return finishTyping()
+  if(Date.now()-lastTyping>1000){lastTyping=Date.now();send({typing:true})}
+  clearTimeout(typingTimer)
+  typingTimer=setTimeout(finishTyping,1800)
+})

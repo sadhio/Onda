@@ -64,6 +64,8 @@ ws.on('connection',(s,req)=>{
       }else if(typeof m.muted==='boolean'){
         s.muted=m.muted
         for(const p of guests.values())if(p!==s)send(p,{from:id,muted:s.muted})
+      }else if(typeof m.typing==='boolean'){
+        for(const p of guests.values())if(p!==s)send(p,{typing:m.typing,id,name:s.name})
       }else if(m.react){
         const post=history.find(entry=>entry.id===m.react)
         if(!post || !Array.from('👍❤😂🔥🎉👏😮😢😎🎮👋✅💯🤔🚀🤣😅🫡🙌⭐').includes(m.icon))return
