@@ -101,7 +101,8 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
     await b.waitForSelector('#messages p')
     if(await b.textContent('#messages p')!=='Hola <b>amigos</b>')throw Error('Historial')
     await b.fill('#message','Hola Ana')
-    await b.click('#compose button')
+    await a.waitForSelector('#typing:text("Luis")')
+    await b.click('[aria-label="Enviar mensaje"]')
     await a.waitForSelector('#messages p:text("Hola Ana")')
     for(const [width,height] of [[390,740],[760,558],[960,668]]){
       await a.setViewportSize({width,height})
@@ -117,7 +118,21 @@ require('node:readline').createInterface({input:server.stdout}).on('line',async 
       })
       if(!matches)throw Error('Colores inconsistentes')
     }
-    console.log('OK historial, chat y colores')
+    await a.click('.postTools [title="Fijar o soltar mensaje"]')
+    await b.waitForSelector('#pinBar')
+    await b.click('.postTools [title="Reaccionar"]')
+    await b.click('#choices button')
+    await a.waitForSelector('.votes button')
+    await b.click('.postTools [title="Responder"]')
+    await b.click('#mention')
+    await b.click('#choices button')
+    await b.click('#emoji')
+    await b.click('#choices button')
+    await b.evaluate(()=>document.getElementById('message').value+=' https://example.org/prueba')
+    await b.press('#message','Enter')
+    await a.waitForSelector('.mentioned .urlCard')
+    await a.waitForSelector('.mentioned blockquote')
+    console.log('OK historial, chat, reacciones, citas, menciones y enlaces')
     if(!process.env.BLOCK_DIRECT)for(const p of [a,b])await p.waitForFunction(async()=>{
       for(const {pc,audio} of peers.values()){
         const stats=await pc.getStats()
