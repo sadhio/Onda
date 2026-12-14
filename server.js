@@ -10,9 +10,21 @@ const admin = randomUUID()
 const guests = new Map()
 const history=[]
 function broadcast(data){for(const p of guests.values())send(p,data)}
+const files=require('./files')(guests,(user,file)=>post(user,'Archivo · '+file.name,null,file))
+function post(s,text,reply,file){
+  const chat={id:randomUUID(),author:s.uid,name:s.name,color:s.color,text,time:Date.now(),reply,file}
+  history.push(chat)
+  if(history.length>100){
+    const old=history.shift()
+    if(old.file)files.remove(old.file.id)
+    if(pinned?.id===old.id){pinned=null;broadcast({pinned})}
+  }
+  broadcast({chat})
+}
 let pinned=null
 let host, key, tunnel, title, url
 const server = http.createServer((req,res)=>{
+  if(req.url.startsWith('/files/'))return files.handle(req,res)
   res.writeHead(req.url==='/'?200:404,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
   res.end(req.url==='/'?page:'')
 })
@@ -59,7 +71,8 @@ ws.on('connection',(s,req)=>{
         s.name=String(m.name).slice(0,24)
         const used=new Set(Array.from(guests.values(),p=>p.color))
         s.color=[0,1,2,3,4,5].find(i=>!used.has(i))
-        send(s,{title,pinned,selfId:id,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color,muted:!!p.muted}))})
+        s.ticket=randomUUID();s.uid=id
+        send(s,{title,ticket:s.ticket,pinned,selfId:id,color:s.color,history,peers:Array.from(guests,([id,p])=>({id,name:p.name,color:p.color,muted:!!p.muted}))})
         for(const p of guests.values()) send(p,{add:id,name:s.name,color:s.color})
         guests.set(id,s)
       }else if(typeof m.muted==='boolean'){
@@ -87,13 +100,7 @@ ws.on('connection',(s,req)=>{
         s.lastChat=time
         const parent=history.find(entry=>entry.id===m.reply)
         const reply=parent?{name:parent.name,text:parent.text.slice(0,140),id:parent.id}:null
-        const chat={id:randomUUID(),author:id,name:s.name,color:s.color,text,time,reply}
-        history.push(chat)
-        if(history.length>100){
-          const old=history.shift()
-          if(pinned?.id===old.id){pinned=null;broadcast({pinned})}
-        }
-        for(const p of guests.values())send(p,{chat})
+        post(s,text,reply)
       }else if(guests.has(m.to)){
         const target=guests.get(m.to)
         if(m.pcm){
@@ -112,6 +119,7 @@ ws.on('connection',(s,req)=>{
       for(const p of guests.values()) p.close()
       guests.clear()
       history.length=0
+      files.clear()
       pinned=null
     }else for(const p of guests.values()) send(p,{remove:id})
   })

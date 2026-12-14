@@ -30,6 +30,7 @@ function decorate(item,msg){
   tools.append(action('Reaccionar','☺',()=>picker(icon=>send({react:msg.id,icon}))))
   if(!$('share').hidden)tools.append(action('Fijar o soltar mensaje','⚑',()=>send({pin:msg.id})))
   item.prepend(tools)
+  if(msg.file)attachment(item,msg.file)
   item.append(element('section','','votes'))
   renderVotes(item,msg.id,msg.votes)
   if(msg.reply){
@@ -39,6 +40,10 @@ function decorate(item,msg){
   }
 }
 function clearChat(){
+  ticket=null
+  pending=null
+  $('fileNotice').hidden=true
+  $('browse').value=''
   chatEvent({pinned:null})
   $('choices').hidden=true
   clearTimeout(typingTimer)
@@ -79,6 +84,7 @@ function renderVotes(item,id,votes={}){
   }))
 }
 function chatEvent(m){
+  if(m.ticket)ticket=m.ticket
   if('pinned' in m){
     const pin=m.pinned
     $('pinBar').hidden=!pin
@@ -151,3 +157,60 @@ $('message').addEventListener('input',e=>{
   if(e.data==='@')mentionList(true)
   else $('choices').hidden=true
 })
+
+let ticket,pending
+function requestFile(id='',options={}){
+  const base=socket.url.replace(/^ws/,'http')
+  return fetch(new URL('/files/'+id,base),{
+    ...options,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',
+    headers:{...options.headers,Authorization:'Bearer '+ticket}
+  })
+}
+function notice(text){
+  $('fileNotice').hidden=false
+  $('fileNotice').replaceChildren(element('span',text),action('Cerrar','×',dismiss))
+}
+function dismiss(){
+  pending=null
+  $('browse').value=''
+  $('fileNotice').hidden=true
+  $('fileNotice').replaceChildren()
+}
+function stage(file){
+  if(!file || !ticket)return
+  dismiss()
+  if(!file.size || file.size>5242880)return notice('Elige un archivo de hasta 5 MB que no esté vacío.')
+  pending=file
+  notice(file.name+' · '+Math.ceil(file.size/1024)+' KB')
+  $('fileNotice').append(action('Compartir archivo','Enviar archivo',async()=>{
+    const current=ticket
+    notice('Enviando…')
+    try{
+      const res=await requestFile('',{method:'POST',body:file,headers:{'X-File-Name':encodeURIComponent(file.name),'Content-Type':'application/octet-stream'}})
+      if(current!==ticket || pending!==file)return
+      if(res.ok)dismiss()
+      else notice(res.status===409?'Sala sin espacio o transferencia en curso. Límite de 25 MB.':'No se pudo compartir el archivo.')
+    }catch{if(current===ticket)notice('Transferencia interrumpida.')}
+  }))
+}
+async function getFile(file){
+  const res=await requestFile(file.id)
+  if(!res.ok)throw Error('file')
+  return res.blob()
+}
+function attachment(item,file){
+  item.append(action('Descargar archivo','↓ Descargar · '+Math.ceil(file.size/1024)+' KB',async()=>{
+    try{
+      const blob=await getFile(file)
+      const a=element('a','')
+      a.download=file.name
+      a.href=URL.createObjectURL(blob)
+      a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    }catch{notice('El archivo ya no está disponible.')}
+  }))
+}
+$('attach').onclick=()=>$('browse').click()
+$('browse').onchange=()=>stage($('browse').files[0])
+$('chatPanel').ondragover=e=>e.preventDefault()
+$('chatPanel').ondrop=e=>{e.preventDefault();stage(e.dataTransfer.files[0])}

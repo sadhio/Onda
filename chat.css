@@ -17,3 +17,4 @@
 #messages a{color:#86caff}.urlCard{display:block;width:fit-content;max-width:100%;padding:8px 12px;margin:6px 0;background:#172536;border-radius:8px;text-decoration:none}.urlCard em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #messages .mentioned{background:#193034;border-left:3px solid var(--mint);padding:6px 10px;border-radius:4px}#choices button[title^="Mencionar"]{font-size:13px;color:var(--mint)}
 #pinBar{display:block;border-radius:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px 14px;text-align:left;color:#ffdb98;background:#302c29}
+#fileNotice{display:flex;align-items:center;gap:5px;padding:6px 10px;background:#1b293a}#fileNotice span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fileNotice button,#messages>div>button{padding:6px 9px;font-size:12px;color:var(--mint)}
