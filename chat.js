@@ -22,6 +22,7 @@ function quote(msg){
 }
 $('contextBar').lastChild.onclick=()=>quote(null)
 function decorate(item,msg){
+  if(msg.author!==selfId && mentionsMe(msg.text))item.classList.add('mentioned')
   formatText(item.querySelector('p'),msg.text)
   item.id='post-'+msg.id
   const tools=element('section','','postTools')
@@ -126,3 +127,18 @@ function formatText(node,text){
   }
   if(preview)node.after(preview)
 }
+
+function mentionsMe(text){
+  const name=$('nick').value.trim().toLowerCase()
+  return text.toLowerCase().split('@').slice(1).some(v=>v.startsWith(name) && !/[\p{L}\p{N}_]/u.test(v.charAt(name.length)))
+}
+function mentionList(typed){
+  const names=Array.from(peers.values(),p=>p.el.querySelector('b').textContent)
+  if(!names.length)return
+  choose(names.map(name=>action('Mencionar a '+name,'@'+name,()=>{insertText((typed?'':'@')+name+' ');$('choices').hidden=true})))
+}
+$('mention').onclick=()=>mentionList(false)
+$('message').addEventListener('input',e=>{
+  if(e.data==='@')mentionList(true)
+  else $('choices').hidden=true
+})
