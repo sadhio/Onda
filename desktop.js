@@ -1,4 +1,4 @@
-const {app,BrowserWindow,Menu,Tray,session,globalShortcut,ipcMain,clipboard}=require('electron')
+const {app,BrowserWindow,shell,Menu,Tray,session,globalShortcut,ipcMain,clipboard}=require('electron')
 const path=require('node:path')
 const smoke=process.argv.includes('--smoke-test')
 if(smoke)app.setPath('userData',path.join(app.getPath('temp'),'OndaSmoke'))
@@ -79,7 +79,13 @@ else {
       app.on('will-quit',()=>tray.destroy())
     }
     win.removeMenu()
-    win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+    win.webContents.setWindowOpenHandler(({url})=>{
+      if(allowed(win.webContents.getURL()) && /^https?:\/\//i.test(url)){
+        const parsed=new URL(url)
+        if(!parsed.username && !parsed.password)shell.openExternal(parsed.href).catch(()=>{})
+      }
+      return {action:'deny'}
+    })
     win.webContents.on('will-navigate',e=>e.preventDefault())
     await win.loadURL(local)
     if(!smoke)return win.show()

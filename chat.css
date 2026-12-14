@@ -14,3 +14,4 @@
 #compose input{flex:1}
 .votes{display:flex;flex-wrap:wrap;gap:4px}.votes button{padding:3px 7px;font-size:12px}.votes [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--mint)}
 #typing{margin:0 14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mint)}
+#messages a{color:#86caff}.urlCard{display:block;width:fit-content;max-width:100%;padding:8px 12px;margin:6px 0;background:#172536;border-radius:8px;text-decoration:none}.urlCard em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -22,6 +22,7 @@ function quote(msg){
 }
 $('contextBar').lastChild.onclick=()=>quote(null)
 function decorate(item,msg){
+  formatText(item.querySelector('p'),msg.text)
   item.id='post-'+msg.id
   const tools=element('section','','postTools')
   tools.append(action('Responder','↩',()=>quote(msg)))
@@ -99,3 +100,29 @@ $('message').addEventListener('input',()=>{
   clearTimeout(typingTimer)
   typingTimer=setTimeout(finishTyping,1800)
 })
+
+function formatText(node,text){
+  node.replaceChildren()
+  let preview
+  for(const piece of text.split(/(https?:\/\/[^\s<>]+)/gi)){
+    if(/^https?:/i.test(piece)){
+      try{
+        const url=new URL(piece)
+        if(url.username||url.password)throw Error()
+        const link=element('a',piece)
+        link.href=url.href
+        link.target='_blank'
+        link.rel='noopener noreferrer'
+        node.append(link)
+        if(!preview){
+          preview=link.cloneNode(false)
+          preview.className='urlCard'
+          preview.append(element('strong',url.host),element('em',url.pathname))
+        }
+        continue
+      }catch{}
+    }
+    node.append(piece)
+  }
+  if(preview)node.after(preview)
+}
