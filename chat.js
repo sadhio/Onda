@@ -35,3 +35,24 @@ function decorate(item,msg){
 function clearChat(){
   quote(null)
 }
+
+const emojis=Array.from('👍❤😂🔥🎉👏😮😢😎🎮👋✅💯🤔🚀🤣😅🫡🙌⭐')
+function choose(options){
+  const menu=$('choices')
+  menu.replaceChildren(...options)
+  menu.hidden=false
+}
+function insertText(value){
+  const input=$('message')
+  if(input.value.length+value.length>1000)return
+  input.setRangeText(value,input.selectionStart,input.selectionEnd,'end')
+  input.focus()
+}
+function picker(fn){
+  choose(emojis.map(icon=>action(icon,icon,()=>{$('choices').hidden=true;fn(icon)})))
+}
+$('emoji').onclick=()=>picker(insertText)
+document.addEventListener('pointerdown',e=>{
+  if(!$('choices').contains(e.target))$('choices').hidden=true
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('choices').hidden=true})
