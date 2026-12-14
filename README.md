@@ -25,3 +25,15 @@ En **Ajustes**, pulsa **Detectar dispositivos** para autorizar el micrófono y e
 ### Pruebas
 
 Ejecuta `npm test` para comprobar dos clientes con audio simulado. En PowerShell, establece `$env:BLOCK_DIRECT=1` para forzar el respaldo. Después de `npm run build`, ejecuta `dist\Onda\Onda.exe --smoke-test --test-controls` para comprobar la integración de escritorio con dispositivos y eventos de tecla simulados. La prueba requiere un atajo disponible.
+
+## Onda 1.2.0 · Chat avanzado
+
+Usa **＋** para adjuntar un archivo o arrástralo al chat. También puedes pegar una captura con **Ctrl + V**. Confirma con **Enviar archivo**. Se admite un archivo a la vez, hasta 5 MB por archivo y 25 MB en total. Las imágenes PNG, JPEG, GIF y WebP tienen vista previa. Los demás archivos se descargan manualmente.
+
+Los adjuntos se guardan en memoria en el PC anfitrión. También pueden descargarlos quienes se incorporen después. Se eliminan cuando el mensaje sale del historial de 100 mensajes o al cerrar la sala. Las copias descargadas permanecen en el equipo de quien las guardó. Solo acepta archivos de personas de confianza. El chat y los adjuntos carecen de cifrado de extremo a extremo.
+
+- Usa **@** para elegir un participante y **☺** para insertar emojis.
+- Junto a cada mensaje puedes responder o reaccionar. Pulsa tu reacción para retirarla. El anfitrión puede fijar un mensaje con la bandera y volver a pulsarla para soltarlo.
+- La tarjeta de cada enlace muestra su dominio y ruta sin consultar la página. Se abre en el navegador al hacer clic.
+- El indicador de escritura desaparece al enviar o dejar de escribir. Activa las notificaciones de chat en Ajustes para recibir avisos en Windows cuando Onda esté en segundo plano.
+- Para usar todas las funciones inicia la sala con Onda 1.2.0 y actualiza las aplicaciones de escritorio invitadas. Los invitados web reciben la interfaz del anfitrión.
